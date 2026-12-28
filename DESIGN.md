@@ -241,3 +241,29 @@ matches would remove misleading hits but also lose correctly labeled sources.
 A hit warrants a passage preview after access checks. It cannot certify an
 answer. Keep this comparison out of the public API and use independent
 judgments to evaluate any future abstention rule.
+
+## Soft weighting and abstention review
+
+The [experiment](avidity/weight_tests.blood) fixes two decisions separately.
+For N authorized passages, give each distinct matching query term weight
+N − df + 1, where df counts authorized passages containing the term.
+A ubiquitous match retains one point. Use the v1 bytewise ID tie order.
+For each method independently, take its top candidate and optionally suppress
+it if fewer than two distinct query terms matched. Never promote a runner-up.
+The gate sees the original overlap count, never the weighted score.
+
+We chose both rules before seeing the independent [museum questions](avidity/museum_tests.blood).
+The tested v1 call supplies every matching candidate. Only the experiment
+reranks them. The two frequency experiments share one request-local counting
+helper. Production callers still use v1 and no new parameter, dependency or
+store is needed. A hand-computed control makes the rare term win 5 to 4.
+Restricting the same request to two passages reverses that decision to 2
+versus 4. Nothing outside the current scope contributes to either score.
+
+Keep both rules experimental. The frequency rule adds work without improving
+first-hit relevance in these samples. The gate occasionally suppresses an
+irrelevant source on an answerable question, but does not detect the missing
+facts in the unanswered controls. For example, the helmet passage identifies
+a diver without giving the museum's purchase price. A single distinct query
+term can never satisfy the gate, even repeated or matched exactly. This loss
+is independent of collection size. See [measured outcomes](CLAIMS.md#soft-weighting-and-abstention--observed).

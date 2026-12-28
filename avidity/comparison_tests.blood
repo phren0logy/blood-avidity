@@ -1,7 +1,7 @@
 namespace avidity
 
 // Fixed before inspecting the ferry judgments. One vote per passage.
-priv fn minority_query(query: str, corpus: [Passage]) -> str {
+priv fn frequencies(query: str, corpus: [Passage]) -> Map<str, u64> {
     let words = terms(query)
     let counts: Map<str, u64> = Map.new()
     for p in corpus {
@@ -13,6 +13,12 @@ priv fn minority_query(query: str, corpus: [Passage]) -> str {
             }
         }
     }
+    move counts
+}
+
+priv fn minority_query(query: str, corpus: [Passage]) -> str {
+    let words = terms(query)
+    let counts = frequencies(query, corpus)
     let kept: Vec<str> = []
     for word in words.items_view() {
         let n = counts.get(word) ?? 0

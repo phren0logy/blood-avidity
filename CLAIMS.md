@@ -179,3 +179,38 @@ Process startup does not measure cold filesystem caches. Blood warned of a
 known Clang 23.1.5 loop-vectorization issue at optimized levels. These are
 local observations pending a repeat with an unaffected compiler. No speedup
 or deployment budget follows from them.
+
+## Soft weighting and abstention · observed
+
+Blood 0.0.26 over f021d02. The [independent museum judgments](avidity/museum_tests.blood)
+were fixed as blob `88008f7960ecd8758fcd3ea48d92ab28204ce89e` before
+scoring. The earlier garden and ferry sets are development data. Each
+answerable question has one labeled source. The [regression](avidity/weight_tests.blood)
+compares first-hit relevance and the two-match gate separately for each
+method. A false offer means presenting a source on an unanswered control.
+The library itself generates no answers.
+
+| Answerable set | v1 correct first | Weighted correct first | Correct suppressed by gate, each method | Wrong suppressed by gate, each method |
+| --- | ---: | ---: | ---: | ---: |
+| Garden | 3/10 | 3/10 | 0 | 4 |
+| Ferry | 4/12 | 4/12 | 0 | 0 |
+| Museum | 9/10 | 9/10 | 0 | 0 |
+
+Each method returned 16 correct and 16 wrong first hits before gating.
+After gating each retained 16 correct and 12 wrong, with four abstentions.
+The observed correctness patterns agree. This does not imply identical
+rankings. Neither method prevented any false offers on the nine unanswered
+controls (four ferry and five museum), even after gating.
+
+Separately, at each scope size 10, 2 and 1, both rankers selected M01 for
+“helmet”, “HELMET helmet!” and “brass helmet”. The gate dropped both
+one-distinct-term probes and retained the two-term probe at every size.
+Excluding M01 correctly yielded no candidates on all three. These probes
+are repeated diagnostics, excluded from the 32-question denominator.
+
+A different independent author supplied the [encoder reserve](avidity/reserve_tests.blood)
+as invented Blood fixtures. Blob `ef63fd5a9cfa6d7e28d13b7fc58bbb28e06a41c4`
+contains 25 distinct source IDs and 50 distinct questions, two per source.
+Only structure was checked. No ranking method saw these inputs in this
+evaluation. Keep them out of tuning and review label validity before the
+first frozen encoder comparison. This public reserve is not confidential.
