@@ -134,3 +134,48 @@ After removing the owned API, 19 workspace tests and 21 joint tests passed
 uncached. The borrowed lab still enforces both zero budgets against the
 same pinned Affinity producer. Only tests and the lab called the removed
 interfaces. The standalone workflow remains independent of the joint run.
+
+## Authorized frequency comparison · observed
+
+The [independent ferry set](avidity/ferry_tests.blood), Git blob
+`9f6577f2cebf090c7b19365aa16ee718284134ec`, has twelve answerable
+questions and four unanswered controls. A separate author supplied the data
+by hand without seeing the method. The [comparison tests](avidity/comparison_tests.blood)
+exercise both methods on the same authorized passages. Blood 0.0.26 passed
+23 uncached tests, 23 explicit native tests and the two ferry-named VM tests.
+Both the lexical implementation and original garden judgments are unchanged.
+
+| Dataset | v1 top five | Filter top five | v1 hits with topic overlap | Filter hits with topic overlap |
+| --- | ---: | ---: | ---: | ---: |
+| Garden | 5/10 | 4/10 | 1/10 | 1/10 |
+| Ferry | 11/12 | 9/12 | 3/12 | 3/12 |
+
+Topic overlap is a retrospective manual audit of exact terms on the labeled
+source. The garden water question and ferry questions 1, 4 and 8 shared
+subject words. The remaining successful matches shared only function words.
+This is a diagnostic, not a relevance rule. For example, ferry Q02 lost
+its sole overlap “a”, and Q10 lost “a” and “on”. The filter recovered no
+misses and rejected none of the four unanswered questions. It returned
+3, 5, 2 and 4 hits respectively versus 5, 5, 2 and 5 for v1. The scope
+test repeats 3 → 2 → 1 → 3 passages with F03 present and separately tries
+two passages without F03. See the [decision](DESIGN.md#frequency-filter-review).
+
+## Garden cost · provisional observations
+
+The [pilot](lab/pilot.blood) measures a batch of ten v1 queries at limit
+five over the same ten sources, counting five correct source hits. To rerun,
+use a disposable Blood 0.0.26 package named avidity with entry avidity.main,
+[lib.blood](avidity/lib.blood), the [garden fixture](avidity/garden_tests.blood)
+copied as garden.blood and the pilot as main.blood. No production binary
+or new dependency is involved.
+
+On beefmarchy (intel-f6m183), `blood bench -k garden --samples 9` reported
+44.9 µs median and 75.389 µs p95 per warm batch, peak RSS 2.2 MiB.
+`blood profile avidity.main --release --alloc --runs 6 --warmup 0` reported
+0.53 ms median process wall time including startup and fixtures, 200.1 KiB
+cumulative allocation and about 1,300 allocations. A separate matched
+`--heap-live` run reported 4.3 KiB peak live heap and zero live bytes at exit.
+Process startup does not measure cold filesystem caches. Blood warned of a
+known Clang 23.1.5 loop-vectorization issue at optimized levels. These are
+local observations pending a repeat with an unaffected compiler. No speedup
+or deployment budget follows from them.

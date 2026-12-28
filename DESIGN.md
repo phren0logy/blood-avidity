@@ -203,3 +203,41 @@ the greenhouse heater passage at five. The only shared term is “the”.
 The answer to the soil delivery question ranks fourth even though its only
 match is also “the”. Bytewise ID order decides that tie. Treat this pilot
 as development data. Reserve separate unseen judgments for the adoption gate.
+
+## Frequency filter review
+
+Keep lexical v1 unchanged. The [test-only comparison](avidity/comparison_tests.blood)
+drops a term when at least half of the currently authorized passages contain
+it. We chose the threshold before reading the independent [ferry judgments](avidity/ferry_tests.blood).
+Repeated occurrences count once per passage. The experiment then calls the
+same lexical function on the reduced query. There is no saved index, extra
+input or use of the relevance labels during selection.
+
+### What the garden ranks hide
+
+| Question and relevant source | Shared whole terms | v1 result |
+| --- | --- | --- |
+| Q01 toolshed key P10 | is, the | Other passages win on overlap and ID |
+| Q02 donation P06 | none | Extra vegetables misses surplus produce |
+| Q04 heating P07 | the | Glasshouse misses greenhouse |
+| Q05 delivery P04 | the | Fourth by ID alone among tied hits |
+| Q08 borrowing P02 | the | Other passages match more words |
+| Q09 seedlings P08 | none | Young plants misses seedlings |
+
+These are the five misses plus the accidental fourth-place hit. Q03, Q06
+and Q10 also reach the top five on function words alone. Only Q07 shares a
+topic term, water. The filter removes “the” but retains rare function words
+such as “should”. Every passage may be relevant in a narrow scope. A term
+in one of two passages already reaches the threshold, so both one- and
+two-passage requests lose every match. That includes the exact word beacon
+while F03 is still authorized. When F03 is excluded, empty is correct.
+
+### Decision on abstention
+
+Neither method returned empty on any unanswered ferry control. A question
+about passenger capacity even names the vessel, so word overlap can retrieve
+a related source without evidence for the answer. Suppressing function-word
+matches would remove misleading hits but also lose correctly labeled sources.
+A hit warrants a passage preview after access checks. It cannot certify an
+answer. Keep this comparison out of the public API and use independent
+judgments to evaluate any future abstention rule.
