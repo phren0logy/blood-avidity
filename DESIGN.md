@@ -175,3 +175,12 @@ top-five source recall, cold and warm latency, peak memory and corpus size.
 The proposed semantic adoption gate is a ten percentage point recall gain on
 at least 50 held-out paraphrases with no additional disclosure or lifecycle
 errors. Compare exact scans first. Keep model weights out of verification.
+
+## Borrowed producer inputs
+
+The optional [joint adapter](lab/axes_tests.blood) takes views of Affinity's
+matrix values, retained positions and identity strings. It translates the
+role enum and copies scalar metadata. Both embeddings stay live through
+`maxsim_view`. Owned Tokens use the same validation and arithmetic through
+`Tokens.as_view`. Validation still runs on each pair because callers can
+also build views independently. See [the budget experiment](CLAIMS.md).

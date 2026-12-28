@@ -21,7 +21,7 @@ pub enum VectorError {
     NonFinite, NonUnit, IncompatibleSpace, IncompatibleWidth
 }
 
-priv fn validate(t: Tokens, role: Role) fails { VectorError } {
+priv fn validate(t: TokenView, role: Role) fails { VectorError } {
     if t.role != role { fail .WrongRole }
     if t.space_id.is_empty() || t.model_revision.is_empty() { fail .MissingIdentity }
     if t.rows == 0 || t.width == 0 || t.rows > std.u64.MAX / t.width ||
@@ -42,6 +42,11 @@ priv fn validate(t: Tokens, role: Role) fails { VectorError } {
 
 /// Sum each query row's best signed dot product. Both inputs are borrowed.
 pub fn maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError } {
+    maxsim_view(query.as_view(), document.as_view())?
+}
+
+/// Validate and score borrowed producer storage without materializing vectors.
+pub fn maxsim_view(query: TokenView, document: TokenView) -> f64 fails { VectorError } {
     validate(query, .Query)?
     validate(document, .Document)?
     if query.space_id != document.space_id { fail .IncompatibleSpace }
@@ -61,4 +66,24 @@ pub fn maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError } {
         score += best
     }
     score
+}
+
+/// The backing matrix and metadata must remain live during scoring.
+pub struct TokenView {
+    pub role: Role
+    pub rows: u64
+    pub width: u64
+    pub values: [f32]
+    pub positions: [u64]
+    pub truncated: bool
+    pub model_revision: view str
+    pub space_id: view str
+}
+
+pub fn Tokens.as_view(t: Tokens) -> TokenView from { t } {
+    TokenView {
+        role: t.role, rows: t.rows, width: t.width,
+        values: t.values.view_of(), positions: t.positions.view_of(),
+        truncated: t.truncated, model_revision: t.model_revision, space_id: t.space_id
+    }
 }

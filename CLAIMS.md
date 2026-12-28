@@ -1,6 +1,6 @@
 # Avidity evidence
 
-Local changes over `562e875a15eba959f5fae6f300272cd4c16263fa`, Blood
+Initial checkpoint d8de9ee over `562e875a15eba959f5fae6f300272cd4c16263fa`, Blood
 0.0.26 (#9278c48e, store #33f2e756). Run `blood run workflow.main -- verify`.
 Observed 18 uncached tests passed, check passed and zero lint findings.
 
@@ -30,9 +30,9 @@ asymmetric revisions, truncation, invalid inputs and exact widened products.
 The f32 encodings of 0.6 and 0.8 give squared norm
 (10066330² + 13421773²) / 2⁴⁸. Rounding the products to f32 loses that result.
 
-## Disposable interoperability · observed
+## Original disposable interoperability · observed
 
-The [joint tests](lab/axes_tests.blood) passed in a disposable Blood 0.0.26
+The original joint tests at d8de9ee passed in a disposable Blood 0.0.26
 workspace with copies of affinity, avidity and the Avidity workflow plus a
 joint library with both libraries as workspace test dependencies. Copy the
 test into that library and run the same workflow. Check passed, all 32 tests
@@ -56,8 +56,8 @@ scored −0.5. Changing the space failed even with equal revisions.
 | avidity/maxsim_tests.blood | 83918e6b7a3eca9bcd46427e0a027939298a0e6f |
 | lab/axes_tests.blood | b3192eb8513fa7de3c0b3a1cc2ea8c5938e58f46 |
 
-Open gaps include zero-copy integration, model parity, real workload costs,
-a pinned joint build, arbitrary-input proofs and longer generated campaigns.
+Open gaps include model parity, real workload costs,
+arbitrary-input proofs and longer generated campaigns.
 No state machine is introduced. Blood Oath was unavailable on PATH.
 
 ### Independent arithmetic and copy bound
@@ -78,7 +78,7 @@ and space. At width two this is 45 logical bytes for the axes query and
 45 or 29 for a document, giving 90 or 74 per pair if adapted once each.
 This counts payload, excluding headers, allocator capacity and any sharing
 of string storage. It is neither measured peak memory nor a timing result.
-The fixture copies borrowed slices into owned Tokens and repeats validation.
+The original fixture copies borrowed slices into owned Tokens and repeats validation.
 Scoring borrows Tokens, so callers can reuse the adapted query within one
 request. Borrowing slices directly could avoid the vector copies but would
 require a coordinated interface decision. No interface change is proposed.
@@ -89,4 +89,30 @@ Fibril verified the lexical-v1 snapshot hashes and reported 51/51 uncached
 joint tests, eight VM seeds, lint and build passing. The real ranker passed
 the kitchen session, shared literal cases, replay, stale hit rejection and
 duplicate headings. These are consumer-reported results for the disposable
-snapshot. A published dependency pin and fresh frozen fetch remain open.
+snapshot. See the published handoff below.
+
+## Published handoff and borrowed scoring · observed
+
+Fibril reports that revision `4fc8a51648eb1f6abf6790ac18f4b40ad64505b2`
+pins Avidity `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`. A clean clone
+passed frozen fetch, 40 uncached tests, eight VM seeds, lint, build and
+the kitchen session with replay. Scripted responses remain test-only.
+
+For already constructed embeddings, adapting two inputs and scoring should
+require no new heap storage or buffer copies. The [borrowed adapter](lab/axes_tests.blood)
+uses a private zero-budget wrapper around both operations. With Blood 0.0.26,
+20 uncached tests passed including both joint tests, also under explicit
+native execution. In a disposable negative control, materializing the query
+values with to_vec inside the wrapper triggered heap_budget_exceeded in
+std.slice.to_vec. Restoring borrowed inputs restored the passing run.
+This removes the original adapter payload copies. It excludes embedding
+construction and measures neither time nor peak memory.
+
+To repeat, create a disposable Blood workspace with avidity, workflow and a
+joint library containing the lab test. Give joint a workspace test dependency
+on avidity and a Git test dependency on affinity, path `affinity` at
+`https://github.com/phren0logy/blood-affinity.git`, revision
+`434e31ab02ee18b30a3c4ee562daa97b124803f1`. Run `blood pkg lock`,
+`blood pkg fetch --frozen` and the workflow. Dependency tests are excluded.
+The tested Git blobs are `99dd7bda3e94f307ff371e42f7215427dd3970c8`
+for the scorer and `f3de3c4ec2bf628da359c4a393ca02020019b911` for the lab.
