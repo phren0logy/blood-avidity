@@ -119,3 +119,68 @@ test "supplied status row breaks the quote tie but a positive score cannot certi
     clipped.truncated = true
     assert maxsim(q.as_view(), clipped.as_view())? == 1.0
 }
+
+priv fn candidate(id: str, d: Fixture) -> Candidate from { id, d } {
+    Candidate { id, document: d.as_view() }
+}
+
+test "rerank promotes last before truncation and cannot recover an excluded document" {
+    let q = axes_query()
+    let negative = axes(.Document, [0], [-1.0, 0.0])
+    let partial = axes(.Document, [0], [1.0, 0.0])
+    let both = axes(.Document, [0, 1], [1.0, 0.0, 0.0, 1.0])
+    let pool = [candidate("a", negative), candidate("b", partial), candidate("c", both)]
+    let first = rerank(q.as_view(), 1, pool)?
+    assert first.len() == 1 && first[0].id == "c" && first[0].score == 2.0
+    let narrow = rerank(q.as_view(), 1, pool[0..2])?
+    assert narrow[0].id == "b" && narrow[0].score == 1.0
+    let all = rerank(q.as_view(), std.u64.MAX, pool)?
+    assert all.len() == 3 && all[0].id == "c" && all[1].id == "b"
+    assert all[2].id == "a" && all[2].score == -1.0
+    assert rerank(q.as_view(), 1, [])?.is_empty()
+}
+
+test "rerank orders all-negative ties by opaque ID and retains zero" {
+    let q = axes(.Query, [0], [1.0, 0.0])
+    let opposite = axes(.Document, [0], [-1.0, 0.0])
+    let oblique = axes(.Document, [0], [-0.5, 0.8660254])
+    let orthogonal = axes(.Document, [0], [0.0, 1.0])
+    let pool = [candidate("p2", oblique), candidate("a", opposite), candidate("p10", oblique), candidate("z", orthogonal)]
+    let hits = rerank(q.as_view(), 3, pool[0..3])?
+    assert hits[0].id == "p10" && hits[0].score == -0.5
+    assert hits[1].id == "p2" && hits[2].id == "a" && hits[2].score == -1.0
+    let first = rerank(q.as_view(), 1, pool)?
+    assert first[0].id == "z" && first[0].score == 0.0
+}
+
+test "rerank rejects invalid candidates even beyond the display limit" {
+    let q = axes_query()
+    let d = axes(.Document, [2], [1.0, 0.0])
+    let ok = candidate("p", d)
+    assert try { let _ = rerank(q.as_view(), 0, [])?; false } catch { InputError.ZeroLimit => true, _ => ? }
+    assert try { let _ = rerank(d.as_view(), 1, [])?; false } catch { VectorError.WrongRole => true, _ => ? }
+    assert try { let _ = rerank(q.as_view(), 1, [ok.clone(), candidate("p", d)])?; false } catch { InputError.DuplicateId => true, _ => ? }
+    assert try { let _ = rerank(q.as_view(), 1, [ok.clone(), candidate("", d)])?; false } catch { InputError.EmptyId => true, _ => ? }
+    let bad = axes(.Document, [2], [-1.0, 0.0])
+    bad.space_id = "other"
+    assert try { let _ = rerank(q.as_view(), 1, [ok.clone(), candidate("bad", bad)])?; false } catch { VectorError.IncompatibleSpace => true, _ => ? }
+    bad.space_id = "axes-v1"
+    bad.values = [std.f32.NAN, 0.0]
+    assert try { let _ = rerank(q.as_view(), 1, [ok.clone(), candidate("bad", bad)])?; false } catch { VectorError.NonFinite => true, _ => ? }
+    assert rerank(q.as_view(), 1, [ok])?[0].id == "p"
+}
+
+priv fn rank_batch(q: Fixture, ids: [str], docs: [Fixture]) -> Vec<MaxSimHit> fails { InputError, VectorError } {
+    let pool: Vec<Candidate> = []
+    for i in 0..ids.len() {
+        pool.push(candidate(ids[i], docs[i]))
+    }
+    rerank(q.as_view(), 1, pool)?
+}
+
+test "a dynamic borrowed pool returns owned IDs after the inputs are dropped" {
+    let hits = rank_batch(axes_query(), ["a", "b"], [
+        axes(.Document, [0], [-1.0, 0.0]), axes(.Document, [0], [1.0, 0.0])
+    ])?
+    assert hits[0].id == "b" && hits[0].score == 1.0
+}

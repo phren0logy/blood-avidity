@@ -497,3 +497,14 @@ after a single VM test exceeded its step budget. To reproduce both CSVs,
 use a disposable Blood binary named avidity with lib.blood, the two
 festival fixture functions, the expansion tests and lab/expansion.blood
 as main.blood. Run `blood run avidity.main` and repeat with `-- rotate`.
+
+## Supported reranking · observed
+
+The [public reranker](avidity/maxsim.blood) validates one borrowed query and
+all supplied candidates. It shares the pair scorer's private signed kernel.
+Assuming IDs identify the caller's current authorized documents, results
+contain only pool members. The [tests](avidity/maxsim_tests.blood) cover
+a third-to-first promotion at limit one, exclusion and restoration, empty
+scope, zero limit, invalid tail entries, all-negative ties, zero scores
+and owned results after a dynamic pool goes out of scope. Scores are
+synthetic. Avidity cannot recover documents omitted from the caller's pool.

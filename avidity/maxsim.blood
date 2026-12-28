@@ -31,10 +31,17 @@ priv fn validate(t: TokenView, role: Role) fails { VectorError } {
 /// Validate and score borrowed producer storage without materializing vectors.
 pub fn maxsim(query: TokenView, document: TokenView) -> f64 fails { VectorError } {
     validate(query, .Query)?
+    validate_document(query, document)?
+    score_rows(query, document)
+}
+
+priv fn validate_document(query: TokenView, document: TokenView) fails { VectorError } {
     validate(document, .Document)?
     if query.space_id != document.space_id { fail .IncompatibleSpace }
     if query.width != document.width { fail .IncompatibleWidth }
+}
 
+priv fn score_rows(query: TokenView, document: TokenView) -> f64 {
     let score: f64 = 0.0
     for i in 0..query.rows {
         let best = std.f64.NEG_INFINITY
@@ -61,4 +68,38 @@ pub struct TokenView {
     pub truncated: bool
     pub model_revision: view str
     pub space_id: view str
+}
+
+/// One authorized passage. The caller bounds the pool and keeps storage live.
+pub struct Candidate {
+    pub id: view str
+    pub document: TokenView
+}
+
+/// Signed late-interaction score. Zero and negative matches remain eligible.
+pub struct MaxSimHit {
+    pub id: str
+    pub score: f64
+}
+
+/// Validate the entire pool before scoring. The limit applies only to output.
+pub fn rerank(query: TokenView, limit: u64, candidates: [Candidate]) -> Vec<MaxSimHit> fails { InputError, VectorError } {
+    if limit == 0 { fail .ZeroLimit }
+    validate(query, .Query)?
+    let ids: Set<str> = Set.new()
+    for c in candidates {
+        accept_id(mut ids, c.id.to_owned())?
+        validate_document(query, c.document)?
+    }
+    let hits: Vec<MaxSimHit> = []
+    for c in candidates {
+        hits.push(MaxSimHit { id: c.id.to_owned(), score: score_rows(query, c.document) })
+    }
+    hits.sort_by { a, b =>
+        if a.score > b.score { .Less }
+        else if a.score < b.score { .Greater }
+        else { a.id.cmp(b.id) }
+    }
+    if hits.len() > limit { hits.truncate(limit) }
+    move hits
 }

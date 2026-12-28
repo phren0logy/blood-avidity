@@ -13,6 +13,22 @@ and [verification evidence](CLAIMS.md).
 See [How the phren0logy Blood projects fit together](docs/blood-ecosystem.md)
 for independent uses and planned integrations.
 
+## Rerank a bounded candidate pool
+
+Use `lexical` with a wider limit than the number of results to display,
+or supply another bounded pool of currently authorized documents. Match
+each eligible ID to its document vectors, then call
+`rerank(query: TokenView, limit: u64, candidates: [Candidate])`.
+[The batch example](avidity/maxsim_tests.blood) borrows ID strings and
+document storage for the call. The caller owns their alignment and lifetime.
+
+Avidity checks the query, every ID and every document before scoring.
+Zero limits, empty or duplicate IDs and invalid vectors fail the whole
+request with InputError or VectorError. A valid empty pool returns no hits.
+Each MaxSimHit owns its ID and carries a signed f64 score. Scores sort
+descending, including zero and negatives, then by ascending bytewise ID.
+Only the final order is truncated. No lexical scores are mixed in.
+
 ## Verify locally
 
 Use Blood 0.0.26 and Clang. From the workspace root, run
