@@ -282,3 +282,13 @@ The clean clone passed frozen fetch and all three joint tests under both
 native and VM execution, including the −1 masked and +1 unmasked scores.
 The scorer still validates public TokenView inputs because they can be
 constructed independently of Affinity. The budget starts after projection.
+
+## Optimized lexical handoff · consumer-reported
+
+[Fibril's caller](https://github.com/phren0logy/blood-fibril/blob/aaa679b326a85f62a33eed0f611b3b5d80d9bd3a/fibril/ranker.blood)
+passes the scoped passages directly and moves the resulting hits. Its
+[lock](https://github.com/phren0logy/blood-fibril/blob/aaa679b326a85f62a33eed0f611b3b5d80d9bd3a/package.lock)
+pins a85528dc6e678cfe4cb8fa8415ec89e31e698b8f. Fibril reported 56 passing
+tests, VM seeds, CLI drills and a successful clean-clone frozen fetch.
+Coverage included the p2-only scope, scripted invalid responses, stale hits
+and lexical cases. The scaling numbers above exclude this caller.
