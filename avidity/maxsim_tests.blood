@@ -1,0 +1,86 @@
+namespace avidity
+
+priv fn axes(role: Role, move positions: Vec<u64>, move values: Vec<f32>) -> Tokens {
+    Tokens {
+        role, rows: positions.len(), width: 2, values: move values,
+        positions: move positions, truncated: false,
+        model_revision: "toy-1", space_id: "axes-v1"
+    }
+}
+
+priv fn axes_query() -> Tokens { axes(.Query, [1, 3], [1.0, 0.0, 0.0, 1.0]) }
+
+test "axes-v1 signed MaxSim preserves negative maxima and unequal lengths" {
+    let q = axes_query()
+    assert maxsim(q, axes(.Document, [2, 5], [1.0, 0.0, 0.0, 1.0]))? == 2.0
+    assert maxsim(q, axes(.Document, [2], [1.0, 0.0]))? == 1.0
+    assert maxsim(q, axes(.Document, [2], [-1.0, 0.0]))? == -1.0
+}
+
+test "a retained row can win twice even after truncation and asymmetric encoding" {
+    let d = axes(.Document, [0, 5], [-1.0, 0.0, 0.6, 0.8])
+    d.truncated = true
+    d.model_revision = "toy-doc"
+    let score = maxsim(axes_query(), d)?
+    assert (score - 1.4).abs() < 0.000001
+}
+
+test "reject incompatible identities widths and roles" {
+    let q = axes_query()
+    let d = axes(.Document, [2], [1.0, 0.0])
+    assert (try maxsim(d, q)) is .Err(.WrongRole)
+    assert (try maxsim(q, q)) is .Err(.WrongRole)
+    d.width = 1
+    d.values = [1.0]
+    assert (try maxsim(q, d)) is .Err(.IncompatibleWidth)
+    d.width = 2
+    d.values = [1.0, 0.0]
+    d.space_id = "axes-v2"
+    assert (try maxsim(q, d)) is .Err(.IncompatibleSpace)
+    d.space_id = ""
+    assert (try maxsim(q, d)) is .Err(.MissingIdentity)
+    q.model_revision = ""
+    assert (try maxsim(q, d)) is .Err(.MissingIdentity)
+}
+
+test "reject empty ragged overflowing and misaligned inputs before indexing" {
+    let q = axes_query()
+    let d = axes(.Document, [], [])
+    assert (try maxsim(q, d)) is .Err(.InvalidShape)
+    d.rows = std.u64.MAX
+    assert (try maxsim(q, d)) is .Err(.InvalidShape)
+    d.rows = 1
+    d.width = 0
+    assert (try maxsim(q, d)) is .Err(.InvalidShape)
+    d.width = 2
+    d.values = [1.0]
+    assert (try maxsim(q, d)) is .Err(.InvalidShape)
+    d.values = [1.0, 0.0]
+    assert (try maxsim(q, d)) is .Err(.InvalidPositions)
+    let invalid: Vec<Vec<u64>> = [[2, 2], [5, 2]]
+    for positions in invalid {
+        let bad = axes(.Document, positions.clone(), [1.0, 0.0, 0.0, 1.0])
+        assert (try maxsim(q, bad)) is .Err(.InvalidPositions)
+    }
+}
+
+test "check every row and preserve accepted near-unit values without rescaling" {
+    let q = axes_query()
+    for value in [std.f32.NAN, std.f32.INFINITY, std.f32.NEG_INFINITY] {
+        let bad = axes(.Document, [0, 1], [1.0, 0.0, value, 0.0])
+        assert (try maxsim(q, bad)) is .Err(.NonFinite)
+    }
+    let d = axes(.Document, [0], [0.0, 0.0])
+    assert (try maxsim(q, d)) is .Err(.NonUnit)
+    d.values = [1.000006, 0.0]
+    assert (try maxsim(q, d)) is .Err(.NonUnit)
+    d.values = [1.000004, 0.0]
+    assert maxsim(q, d)? == d.values[0].to_f64()
+}
+
+test "widen f32 components before multiplication even for identical rows" {
+    let q = axes(.Query, [0], [0.6, 0.8])
+    let d = axes(.Document, [0], [0.6, 0.8])
+    // Exact f32 numerators over 2^24 are 10066330 and 13421773.
+    assert maxsim(q, d)? == 1.0 + 13421773.0 / 281474976710656.0
+}

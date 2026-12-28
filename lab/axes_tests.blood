@@ -1,0 +1,50 @@
+namespace joint
+
+priv fn input(role: affinity.Role, move positions: Vec<u64>, move values: Vec<f32>, space: str, width: u64, revision: str) -> avidity.Tokens fails { affinity.MatrixError, affinity.EmbeddingError } {
+    let matrix = affinity.Matrix.from_vec(positions.len(), width, move values, 48)?
+    let e = affinity.Embedding.new(move matrix, affinity.Metadata {
+        role, positions: move positions, truncated: false, model_revision: revision.clone(), space_id: space.clone()
+    })?
+    let m = e.matrix()
+    let meta = e.metadata()
+    avidity.Tokens {
+        role: match meta.role { .Query => .Query, .Document => .Document },
+        rows: m.rows(), width: m.width(), values: m.values().to_vec(),
+        positions: meta.positions.clone(), truncated: meta.truncated,
+        model_revision: meta.model_revision.clone(), space_id: meta.space_id.clone()
+    }
+}
+
+test "checked Affinity embeddings score in Avidity and reject a different space" {
+    let q = input(.Query, [1, 3], [1.0, 0.0, 0.0, 1.0], "axes-v1", 2, "toy-1")?
+    let both = input(.Document, [2, 5], [1.0, 0.0, 0.0, 1.0], "axes-v1", 2, "toy-1")?
+    let x = input(.Document, [2], [1.0, 0.0], "axes-v1", 2, "toy-1")?
+    let negative = input(.Document, [2], [-1.0, 0.0], "axes-v1", 2, "toy-1")?
+    let other = input(.Document, [2], [1.0, 0.0], "axes-v2", 2, "toy-1")?
+    assert avidity.maxsim(q, both)? == 2.0
+    assert avidity.maxsim(q, x)? == 1.0
+    assert avidity.maxsim(q, negative)? == -1.0
+    assert (try avidity.maxsim(q, other)) is .Err(.IncompatibleSpace)
+}
+
+test "signed row maxima distinguish query direction and preserve negative ties" {
+    let q = input(.Query, [0, 2, 5], [
+        0.5, 0.5, 0.5, 0.5,
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, -1.0
+    ], "invented-4d-a", 4, "rq-1")?
+    let rows: Vec<f32> = [
+        0.5, -0.5, -0.5, 0.5,
+        -0.5, 0.5, 0.5, 0.5,
+        0.0, 0.0, 0.0, 1.0
+    ]
+    let d = input(.Document, [1, 3, 4], rows.clone(), "invented-4d-a", 4, "rd-7")?
+    // Dot rows (0, .5, .5), (.5, -.5, 0), (-.5, -.5, -1).
+    assert avidity.maxsim(q, d)? == 0.5
+    let last = input(.Query, [5], [0.0, 0.0, 0.0, -1.0], "invented-4d-a", 4, "rq-1")?
+    assert avidity.maxsim(last, d)? == -0.5
+    for revision in ["rd-7", "rq-1"] {
+        let other = input(.Document, [1, 3, 4], rows.clone(), "invented-4d-b", 4, revision)?
+        assert (try avidity.maxsim(q, other)) is .Err(.IncompatibleSpace)
+    }
+}

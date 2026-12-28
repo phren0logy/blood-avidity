@@ -5,10 +5,10 @@ Avidity is an experimental passage ranking library written in
 [Fibril](https://github.com/phren0logy/blood-fibril), a local tag catalogue
 and search picker.
 
-The scaffold tests the ordering rule for scored passages. The first planned
-release will rank a caller-supplied collection by lexical matches. See the
-[design and implementation handoff](DESIGN.md) for the interface, examples
-and next steps.
+Avidity ranks caller-supplied passages with a deterministic, model-free
+[lexical search](avidity/lib.blood). A separate [MaxSim scorer](avidity/maxsim.blood)
+accepts synthetic or caller-supplied token vectors. See the [design](DESIGN.md)
+and [verification evidence](CLAIMS.md).
 
 See [How the phren0logy Blood projects fit together](docs/blood-ecosystem.md)
 for independent uses and planned integrations.

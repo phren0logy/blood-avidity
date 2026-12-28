@@ -1,0 +1,75 @@
+namespace avidity
+
+priv fn passage(id: str, text: str) -> Passage {
+    Passage { id: id.clone(), text: text.clone() }
+}
+
+priv fn hit(id: str, score: u64) -> Hit {
+    Hit { id: id.clone(), score, reason: .Lexical }
+}
+
+test "kitchen search returns only the eligible match" {
+    let items = [passage("p1", "sink"), passage("p2", "tile")]
+    assert lexical("sink", 2, items)? == [hit("p1", 1)]
+}
+
+test "kitchen tie breaks before truncation" {
+    let items = [passage("p3", "sink"), passage("p1", "sink")]
+    assert lexical("sink", 1, items)? == [hit("p1", 1)]
+}
+
+test "filtered kitchen request and reused IDs retain no earlier text" {
+    assert lexical("sink", 2, [passage("p2", "sink")])? == [hit("p2", 1)]
+    assert lexical("sink", 2, [passage("p2", "tile")])?.is_empty()
+}
+
+test "whole terms count once on both sides" {
+    let items = [passage("p1", "sink!"), passage("p2", "sinking"), passage("p3", "sink sink")]
+    assert lexical("SINK sink", 3, items)? == [hit("p1", 1), hit("p3", 1)]
+}
+
+test "distinct matches outrank ties and opaque IDs use byte order" {
+    let items = [passage("p1", "sink"), passage("p3", "move sink"), passage("p2", "move")]
+    assert lexical("move sink", 2, items)? == [hit("p3", 2), hit("p1", 1)]
+    let tied = [passage("p2", "sink"), passage("p10", "sink")]
+    assert lexical("sink", std.u64.MAX, tied)? == [hit("p10", 1), hit("p2", 1)]
+}
+
+test "ASCII delimiters and case folding preserve other UTF-8" {
+    let items = [passage("a", "CAFé_猫,move\tsink"), passage("b", "CAFÉ 猫。")]
+    assert lexical("café 猫 move-sink", 2, items)? == [hit("a", 4)]
+}
+
+test "empty and punctuation-only requests have no hits" {
+    assert lexical("sink", 1, [])?.is_empty()
+    assert lexical("", 1, [passage("p", "")])?.is_empty()
+    assert lexical(" !?...", 1, [passage("p", " !?...")])?.is_empty()
+}
+
+test "validate the complete request even without searchable terms" {
+    let duplicate = [passage("p1", "sink"), passage("p1", "tile")]
+    assert (try lexical("sink", 1, duplicate)) is .Err(.DuplicateId)
+    assert (try lexical("", 1, [passage("", "")])) is .Err(.EmptyId)
+    assert (try lexical("", 0, [])) is .Err(.ZeroLimit)
+}
+
+test "all six input orders preserve ranking and every limit prefix" {
+    let a = passage("p2", "move")
+    let b = passage("p10", "sink")
+    let c = passage("p3", "move sink")
+    for items in [
+        [a.clone(), b.clone(), c.clone()], [a.clone(), c.clone(), b.clone()],
+        [b.clone(), a.clone(), c.clone()], [b.clone(), c.clone(), a.clone()],
+        [c.clone(), a.clone(), b.clone()], [c.clone(), b.clone(), a.clone()]
+    ] {
+        assert lexical("move sink", 1, items)? == [hit("p3", 2)]
+        assert lexical("move sink", 2, items)? == [hit("p3", 2), hit("p10", 1)]
+        assert lexical("move sink", 3, items)? == [hit("p3", 2), hit("p10", 1), hit("p2", 1)]
+    }
+}
+
+test "tag-like IDs and label prefixes never supply passage evidence" {
+    let items = [passage("home/sink", "tile"), passage("sink", "sinking"), passage("p", "sink")]
+    assert lexical("sink", 3, items)? == [hit("p", 1)]
+    assert lexical("sin", 3, items)?.is_empty()
+}

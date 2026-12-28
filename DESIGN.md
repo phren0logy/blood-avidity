@@ -1,8 +1,7 @@
 # Avidity design and implementation handoff
 
-**Status** · The scaffold tests score ordering and tie-breaking. The ranking
-API below is proposed. The next deliverable is a deterministic lexical search
-over a slice of passages, usable without a checkout of Fibril.
+**Status** · The lexical API and separate signed MaxSim scorer run independently
+of Fibril and Affinity. See [evidence and open questions](CLAIMS.md).
 
 ## One call from the picker
 
@@ -15,11 +14,16 @@ The caller might supply only a passage about tile. In that case a query for
 `sink` must return an empty list even if an earlier request contained the
 answer. Each call starts with exactly the evidence it receives.
 
-## Proposed v1 contract
+## Lexical v1 contract
 
 Follow the [Fibril acceptance examples](https://github.com/phren0logy/blood-fibril/blob/4961d81/DESIGN.md#shared-acceptance-examples).
-Keep the interface small enough to test with ordinary Blood values. The
-names below are working names. No serialization or separate process is needed.
+The exported call borrows its inputs and returns owned hits.
+
+```blood
+pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { InputError }
+```
+
+The three errors are ZeroLimit, EmptyId and DuplicateId. The sole reason is Reason.Lexical.
 
 | Value | Meaning |
 | --- | --- |
@@ -94,30 +98,80 @@ Blood Oath for supported pure contracts with proof replay and a deliberately
 broken control. Use Coag for longer input campaigns when compatible with the
 pin. Keep minimized regressions runnable with ordinary Blood tests.
 
-## Implementation sequence
+## What the earlier designs teach us
 
-1. **Next thread** · In `avidity/lib.blood`, introduce passage, hit, reason and
-   error types. Write the table cases first. Implement validation, term
-   matching, ordering and truncation. Keep the existing ordering tests.
-   Run `blood run workflow.main -- verify` from the workspace root.
-2. **Integration** · Agree on exported Blood signatures with Fibril. Pin a
-   tested Avidity revision there. Run the kitchen session through the actual
-   library, including an untagged note, a reference-only PDF and revocation.
-   Keep both repositories independently testable.
-3. **Measurement** · Freeze judged questions and expected source IDs before
-   tuning. Record top-five source recall, cold and warm latency, peak memory
-   and corpus size. Fibril maps passage hits to distinct sources for evaluation.
-   Compare any faster implementation with the full scan on identical inputs.
-4. **Optional semantic research** · Evaluate token-level late interaction
-   first on tiny invented vectors. For each query token take its best document
-   token similarity and sum those maxima. Check against hand-computed scores.
-   Investigate Perplexity Late 0.6B on CPU before GPU acceleration or 9B
-   document encoding. Require independent numerical fixtures before claiming
-   model parity. Keep model weights and downloads out of normal verification.
+The direct predecessor at the call boundary was Fibril's local scripted
+ranker over `d6b0216` (uncommitted `fibril/ranker.blood`, SHA-256
+`1da99918f9a92737ddcb3a385c4ff9ea2bf086bacf2fcdf24900765a1c59cef5`).
+It recognized a few literal kitchen inputs, returning unavailable for other
+nonempty collections. Its companion `search_tests.blood` (SHA-256
+`cbfde3976fcee0efec930af6a2a358eba6682ab7d55e76146141db087eb590f4`)
+injects out-of-scope and malformed replies. Keep that fault injection in
+Fibril. Replace fixture dispatch with one typed Blood scan for arbitrary
+eligible text. The six-order test checks every limit prefix against literal
+answers, including a tie that crosses the cutoff. This costs a scan, temporary
+term sets and sorting all matches even for limit one.
 
-A proposed adoption gate for semantic ranking is a gain of at least ten
-percentage points in top-five source recall on at least 50 held-out
-paraphrased questions, with no additional disclosure or lifecycle errors.
-Measure cost alongside quality. Keep lexical retrieval available offline.
-Any future index must be disposable and must preserve the same request
-isolation as the full scan.
+Heddly is a comparison for discovery. At
+[cf0a182](https://github.com/phren0logy/heddly/tree/cf0a18234c72e40829770033c46b265235dfc3d3),
+[Library.suggest](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/src/store.rs)
+uses literal normalized prefixes, exactness and assignment counts.
+[API tests](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/tests/api.rs)
+exercise Unicode equivalence and wildcard literals. The
+[picker](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/src/search.rs)
+also considers fuzzy labels, aliases and recency. Keep model-free lookup
+available. Leave tag completion to the catalogue. Avidity can only score
+passage text, so a tag-like ID cannot create a match. The tradeoff is no
+typo tolerance, Unicode normalization, non-ASCII case folding or segmentation
+at non-ASCII punctuation. ASCII separators are bytes 9–13, space and printable
+ASCII punctuation.
+
+Fibril keeps requests, mappings, vectors and results out of replication.
+A relevant catalogue, scope, text or grant change during replay invalidates
+outstanding results and previews. Recompute from fresh authorized inputs.
+An exact duplicate operation that leaves state unchanged needs no invalidation.
+
+## Signed MaxSim v1
+
+[ColBERT (2020), arXiv revision 2, equation 1](https://arxiv.org/pdf/2004.12832v2)
+is the mathematical reference. Keep the asymmetric sum of best similarities.
+Omit model execution, indexing and approximation. For each query row, scan
+all document rows and add the largest dot product, even when negative.
+Rows may win repeatedly. Widen f32 components before multiplying and sum
+left to right in f64. The exhaustive scan costs query rows × document rows
+× width and stores no similarity matrix. Scores remain separate from lexical hits.
+
+`maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError }`
+borrows two inputs. Affinity supplies checked matrices and metadata. Avidity
+validates its independent inputs before scoring.
+
+- Require Query then Document, positive u64 rows and width, exactly rows ×
+  width finite f32 components in row-major order. Each squared row norm
+  must differ from one by at most 0.00001 using the same f64 accumulation.
+  Never rescale accepted rows.
+- Retain one strictly increasing u64 position per row. Count from zero in
+  the role-formatted sequence before filtering, including prefixes and
+  special tokens and excluding padding. Gaps and explicit truncation are valid.
+- Each side supplies a nonempty model_revision for provenance. Equal nonempty
+  space_id and equal width are required. The producer binds both revisions,
+  tokenizer, preprocessing, projection and normalization into that ID.
+  Avidity cannot authenticate this assertion. Discard results on space changes.
+  Fail with a typed error and no partial score or input logging.
+
+For `axes-v1`, both revisions are `toy-1`, width 2 and truncated false.
+Query positions [1,3] carry flat values [1,0,0,1].
+
+| Document positions | Flat values | Per-query maxima | Sum |
+| --- | --- | --- | --- |
+| [2,5] | [1,0,0,1] | 1, 1 | 2 |
+| [2] | [1,0] | 1, 0 | 1 |
+| [2] | [-1,0] | -1, 0 | -1 |
+
+## Next measurements
+
+Pin a reachable tested revision in Fibril and repeat scoped retrieval and
+revocation. Before tuning, freeze judged questions and source IDs. Measure
+top-five source recall, cold and warm latency, peak memory and corpus size.
+The proposed semantic adoption gate is a ten percentage point recall gain on
+at least 50 held-out paraphrases with no additional disclosure or lifecycle
+errors. Compare exact scans first. Keep model weights out of verification.

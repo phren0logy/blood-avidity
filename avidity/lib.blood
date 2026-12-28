@@ -15,3 +15,68 @@ test "equal scores use ascending passage IDs" {
     assert !precedes(1, "p3", 1, "p1")
     assert !precedes(1, "p1", 1, "p1")
 }
+
+pub struct Passage {
+    pub id: str
+    pub text: str
+}
+
+@derive(Copy, Eq)
+pub enum Reason { Lexical }
+
+@derive(Eq)
+pub struct Hit {
+    pub id: str
+    pub score: u64
+    pub reason: Reason
+}
+
+@derive(Copy, Eq)
+pub enum InputError { ZeroLimit, EmptyId, DuplicateId }
+
+priv fn terms(text: str) -> Set<str> {
+    let words: Set<str> = Set.new()
+    let text_lower = std.text.ascii_lower_str(text)
+    let start: u64 = 0
+    // ASCII separators always lie on UTF-8 boundaries.
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if (b >= 9 && b <= 13) || (b >= 32 && b <= 126 && !std.text.is_ascii_alnum(b)) {
+            if start < i { let _ = words.insert(text_lower[start..i].clone()) }
+            start = i + 1
+        }
+    }
+    if start < text.len() { let _ = words.insert(text_lower[start..text.len()].clone()) }
+    move words
+}
+
+/// Rank only this request's passages by distinct whole-term overlap.
+pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { InputError } {
+    if limit == 0 { fail .ZeroLimit }
+    let ids: Set<str> = Set.new()
+    for p in passages {
+        if p.id.is_empty() { fail .EmptyId }
+        if !ids.insert(p.id.clone()) { fail .DuplicateId }
+    }
+
+    let wanted = terms(query)
+    let hits: Vec<Hit> = []
+    if wanted.len() == 0 { return [] }
+    for p in passages {
+        let present = terms(p.text)
+        let score: u64 = 0
+        for word in wanted.items_view() {
+            if present.contains(word) { score += 1 }
+        }
+        if score > 0 {
+            hits.push(Hit { id: p.id.clone(), score, reason: .Lexical })
+        }
+    }
+    hits.sort_by { a, b =>
+        if precedes(a.score, a.id, b.score, b.id) { .Less }
+        else if precedes(b.score, b.id, a.score, a.id) { .Greater }
+        else { .Equal }
+    }
+    if hits.len() > limit { hits.truncate(limit) }
+    move hits
+}

@@ -1,0 +1,64 @@
+namespace avidity
+
+@derive(Copy, Eq)
+pub enum Role { Query, Document }
+
+/// Independent consumer input. The producer owns the meaning of space_id.
+pub struct Tokens {
+    pub role: Role
+    pub rows: u64
+    pub width: u64
+    pub values: Vec<f32>
+    pub positions: Vec<u64>
+    pub truncated: bool
+    pub model_revision: str
+    pub space_id: str
+}
+
+@derive(Copy, Eq)
+pub enum VectorError {
+    WrongRole, InvalidShape, InvalidPositions, MissingIdentity,
+    NonFinite, NonUnit, IncompatibleSpace, IncompatibleWidth
+}
+
+priv fn validate(t: Tokens, role: Role) fails { VectorError } {
+    if t.role != role { fail .WrongRole }
+    if t.space_id.is_empty() || t.model_revision.is_empty() { fail .MissingIdentity }
+    if t.rows == 0 || t.width == 0 || t.rows > std.u64.MAX / t.width ||
+        t.rows * t.width != t.values.len() { fail .InvalidShape }
+    if t.positions.len() != t.rows { fail .InvalidPositions }
+    for i in 0..t.rows {
+        if i > 0 && t.positions[i] <= t.positions[i - 1] { fail .InvalidPositions }
+        let squared: f64 = 0.0
+        for j in 0..t.width {
+            let value = t.values[i * t.width + j]
+            if !value.is_finite() { fail .NonFinite }
+            let x = value.to_f64()
+            squared += x * x
+        }
+        if (squared - 1.0).abs() > 0.00001 { fail .NonUnit }
+    }
+}
+
+/// Sum each query row's best signed dot product. Both inputs are borrowed.
+pub fn maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError } {
+    validate(query, .Query)?
+    validate(document, .Document)?
+    if query.space_id != document.space_id { fail .IncompatibleSpace }
+    if query.width != document.width { fail .IncompatibleWidth }
+
+    let score: f64 = 0.0
+    for i in 0..query.rows {
+        let best = std.f64.NEG_INFINITY
+        for j in 0..document.rows {
+            let dot: f64 = 0.0
+            for k in 0..query.width {
+                dot += query.values[i * query.width + k].to_f64() *
+                    document.values[j * query.width + k].to_f64()
+            }
+            if dot > best { best = dot }
+        }
+        score += best
+    }
+    score
+}
