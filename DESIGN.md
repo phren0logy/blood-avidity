@@ -334,3 +334,18 @@ Fibril owns disclosing ties and showing additional eligible results. A tie
 notice cannot recover a passage with zero overlap. A unique first hit also
 does not establish that a passage answers the question. No change to v1.
 Keep the separate repair holdout unscored until the next comparison is fixed.
+
+## Frequency weighting on the festival questions
+
+The [test-only reranker](avidity/weight_tests.blood) now orders every v1
+candidate so the same rule can be evaluated at one and five. It uses the
+existing request-local frequency counter and v1 tie order. The earlier
+two-match gate still uses the distinct match count. The festival experiment
+applies no gate or word removal.
+
+Keep v1 in production. On this development set weighting helps a reader
+reviewing five results, but it also turns many ties into wrong outright
+leaders. Q46 moves the lockers note from sixth to seventh. Q35 still has
+no lexical overlap with the accessible transport note. A greater numerical
+gap is insufficient evidence that a passage contains an answer. Fibril
+reports that its cbeadd4 picker can expand the v1 tie through seventh place.

@@ -373,8 +373,46 @@ remain unscored. No encoder participated.
 Use [blind.blood](lab/blind.blood) as main.blood, lib.blood from the revision
 being checked, the two fixture functions from reserve_tests.blood and
 reduced_query from [function_words_tests.blood](avidity/function_words_tests.blood).
-For 318088a include the private terms helper from comparison_tests.blood.
+Include weighted_hits from weight_tests.blood and frequencies from
+comparison_tests.blood. For 318088a also include its private terms helper.
 At 71e9a10 lib.blood already defines it. Run `blood run avidity.main` for
 the complete ranking, then append `-- grade` and `-- filter` for the two CSV
 reports. Both revisions reproduced all three files byte for byte. The
 ordinary workflow tests the top-five rank vectors and control counts.
+
+## Positive frequency weighting · observed
+
+With the same 25 sources and 50 questions, we tested one change to lexical
+v1. Each distinct matching term contributes N − df + 1 where N counts
+authorized passages and df counts authorized passages containing that term.
+Every matching term contributes at least one. [Tests](avidity/weight_tests.blood)
+check the entire candidate ID set on each question and the labeled ranks.
+The [weighted CSV](lab/festival-weight.csv) comes from the same reproduction
+procedure with `-- weight`. Both 71e9a10 and 318088a reproduced the baseline,
+filter and weighted results byte for byte with Blood 0.0.26.
+
+| Measure out of 50 | Frozen v1 | Weighted |
+| --- | ---: | ---: |
+| Correct first | 12 | 11 |
+| Correct in top five | 23 | 29 |
+| Shared lead | 27 | 5 |
+| Wrong sole leader | 14 | 34 |
+| Tie across ranks five and six | 43 | 27 |
+| Labeled source excluded on cutoff tie | 15 | 3 |
+| Labeled source absent | 6 | 6 |
+| Empty result | 0 | 0 |
+
+Q20, Q21, Q32, Q33, Q34, Q39 and Q49 entered the top five. Q1 fell to
+sixth. Top-five recall increased from 46% to 58% while first-hit accuracy
+fell from 24% to 22%. Of the 23 sole leaders at baseline, nine were correct.
+Of the 45 weighted sole leaders, eleven were correct. Both methods offered
+hits for all four ferry and all five museum unanswered controls.
+
+**Scope assumption and check.** Only supplied passages count. Two eligible
+passages containing one distinct query term each tie at two points apiece.
+Adding two blue passages raises brass to four. Changing those passages to
+brass reverses the full-scope scores. With both excluded, the exact two
+scores and order remain unchanged before and after each broad call. A
+singleton scores one and empty scope returns no hits. This tests supplied
+values only. Authorization remains with Fibril. The separate repair holdout
+was not ranked. No production scoring, dependency or interface changed.

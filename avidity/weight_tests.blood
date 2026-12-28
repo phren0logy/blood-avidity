@@ -1,33 +1,41 @@
 namespace avidity
 
-// Return the v1 hit so its original score counts distinct matches for the gate.
+// Test-only reranking. v1 validates IDs and supplies every positive match.
+priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputError } {
+    let hits = lexical(query, std.u64.MAX, corpus)?
+    if hits.is_empty() { return [] }
+    let df = frequencies(query, corpus)
+    let scores: Map<str, u64> = Map.new()
+    for p in corpus {
+        let present = terms(p.text)
+        let score: u64 = 0
+        for word in present.items_view() {
+            if df.lookup(word) is .Some(n) { score += corpus.len() - n + 1 }
+        }
+        if score > 0 { scores.insert(p.id.clone(), score) }
+    }
+    for i in 0..hits.len() {
+        let score = scores.get(hits[i].id) ?? 0
+        assert score >= hits[i].score
+        hits[i].score = score
+    }
+    hits.sort_by { a, b =>
+        if precedes(a.score, a.id, b.score, b.id) { .Less }
+        else if precedes(b.score, b.id, a.score, a.id) { .Greater }
+        else { .Equal }
+    }
+    move hits
+}
+
+// Gate on the original distinct-match count even after reranking.
 priv fn winner(query: str, corpus: [Passage], weighted: bool) -> Option<Hit> fails { InputError } {
     let candidates = lexical(query, std.u64.MAX, corpus)?
-    if candidates.is_empty() { return .None }
-    if !weighted { return candidates.get_cloned(0) }
-    let df = frequencies(query, corpus)
-    let words = terms(query)
-    let best: u64 = 0
-    let index: u64 = 0
-    for i in 0..candidates.len() {
-        let h = candidates[i]
-        for p in corpus {
-            if p.id != h.id { continue }
-            let present = terms(p.text)
-            let score: u64 = 0
-            for word in words.items_view() {
-                if present.contains(word) {
-                    score += corpus.len() - (df.get(word) ?? 0) + 1
-                }
-            }
-            if precedes(score, h.id, best, candidates[index].id) {
-                best = score
-                index = i
-            }
-            break
-        }
+    if candidates.is_empty() || !weighted { return candidates.get_cloned(0) }
+    let ranked = weighted_hits(query, corpus)?
+    for h in candidates {
+        if h.id == ranked[0].id { return .Some(h.clone()) }
     }
-    candidates.get_cloned(index)
+    .None
 }
 
 priv fn outcomes(corpus: [Passage], cases: [Judgment], weighted: bool) -> str fails { InputError } {
@@ -88,4 +96,50 @@ test "a single distinct term loses its correct winner even at full scope" {
         }
         assert outcomes(corpus[1..10], cases, weighted)? == "---"
     }
+}
+
+test "authorized frequencies ignore excluded text and count each passage once" {
+    let query = "blue blue brass"
+    let notes = [
+        passage("p2", "blue blue"),
+        passage("p1", "brass"),
+        passage("p3", "blue"),
+        passage("p4", "blue")
+    ]
+    // Both terms occur once within two eligible passages, so both weigh two.
+    let tie = [hit("p1", 2), hit("p2", 2)]
+    assert weighted_hits(query, notes[0..2])? == tie
+    // In the full request brass occurs once and blue occurs three times.
+    assert weighted_hits(query, notes)? == [hit("p1", 4), hit("p2", 2), hit("p3", 2), hit("p4", 2)]
+    assert weighted_hits(query, notes[0..2])? == tie
+    notes[2].text = "brass"
+    notes[3].text = "brass"
+    assert weighted_hits(query, notes[0..2])? == tie
+    assert weighted_hits(query, notes)? == [hit("p2", 4), hit("p1", 2), hit("p3", 2), hit("p4", 2)]
+    assert weighted_hits(query, notes[0..2])? == tie
+    assert weighted_hits(query, notes[0..1])? == [hit("p2", 1)]
+    assert weighted_hits(query, [])?.is_empty()
+}
+
+test "festival weighting preserves candidate IDs and records full relevant ranks" {
+    let corpus = reserve_sources()
+    let ranks: Vec<u64> = []
+    for item in reserve_questions() {
+        let control = lexical(item.question, corpus.len(), corpus)?
+        let weighted = weighted_hits(item.question, corpus)?
+        assert weighted.len() == control.len()
+        let ids: Set<str> = Set.new()
+        for h in control { assert ids.insert(h.id.clone()) }
+        let rank: u64 = 0
+        for i in 0..weighted.len() {
+            assert ids.remove(weighted[i].id)
+            if weighted[i].id == item.source { rank = i + 1 }
+        }
+        ranks.push(rank)
+    }
+    assert ranks == [
+        6,4,2,1,18,3,2,0,1,3, 0,14,0,0,10,5,3,1,13,4,
+        4,21,14,1,19,12,6,1,5,1, 6,5,4,5,0,1,3,6,5,3,
+        9,1,0,18,2,7,1,1,4,1
+    ]
 }

@@ -12,8 +12,9 @@ priv fn passage(id: str, text: str) -> Passage {
 // The ranking pass uses question text only. Keep every hit to audit cutoff ties.
 pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, InputError } {
     let args = std.os.args()
-    if args.len() == 1 && args[0] == "grade" { report(false)?; return }
-    if args.len() == 1 && args[0] == "filter" { report(true)?; return }
+    if args.len() == 1 && args[0] == "grade" { report(.Baseline)?; return }
+    if args.len() == 1 && args[0] == "filter" { report(.Filter)?; return }
+    if args.len() == 1 && args[0] == "weight" { report(.Weight)?; return }
     assert args.is_empty()
     let corpus = reserve_sources()
     let questions = reserve_questions()
@@ -26,7 +27,10 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, Inpu
 }
 
 // Run only after freezing the complete question-only output of blind.blood.
-priv fn report(filter: bool) needs { std.sys.Stdio } fails { std.sys.IoError, InputError } {
+@derive(Copy)
+priv enum Method { Baseline, Filter, Weight }
+
+priv fn report(method: Method) needs { std.sys.Stdio } fails { std.sys.IoError, InputError } {
     let corpus = reserve_sources()
     let questions = reserve_questions()
     let first: u64 = 0
@@ -42,8 +46,11 @@ priv fn report(filter: bool) needs { std.sys.Stdio } fails { std.sys.IoError, In
     std.sys.Stdio.write_out("question,label,rank,first,first_score,leaders,cutoff_tie,hits\n")?
     for i in 0..questions.len() {
         let item = questions[i]
-        let query = if filter { reduced_query(item.question) } else { item.question.clone() }
-        let hits = lexical(query, corpus.len(), corpus)?
+        let hits = match method {
+            .Baseline => lexical(item.question, corpus.len(), corpus)?,
+            .Filter => lexical(reduced_query(item.question), corpus.len(), corpus)?,
+            .Weight => weighted_hits(item.question, corpus)?
+        }
         let rank: u64 = 0
         let leaders: u64 = 0
         for j in 0..hits.len() {
