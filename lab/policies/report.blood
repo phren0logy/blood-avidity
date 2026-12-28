@@ -1,17 +1,10 @@
 namespace avidity
 
-priv struct Judgment {
-    question: str
-    source: str
-}
-
-priv fn passage(id: str, text: str) -> Passage {
-    Passage { id: id.clone(), text: text.clone() }
-}
-
 // The ranking pass uses question text only. Keep every hit to audit cutoff ties.
 pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, InputError } {
     let args = std.os.args()
+    if args.len() == 1 && args[0] == "expand" { expansion(false)?; return }
+    if args.len() == 1 && args[0] == "rotate" { expansion(true)?; return }
     if args.len() == 1 && args[0] == "grade" { report(.Baseline)?; return }
     if args.len() == 1 && args[0] == "filter" { report(.Filter)?; return }
     if args.len() == 1 && args[0] == "weight" { report(.Weight)?; return }
@@ -27,7 +20,7 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, Inpu
     }
 }
 
-// Run only after freezing the complete question-only output of blind.blood.
+// Run only after freezing the complete question-only output.
 @derive(Copy)
 priv enum Method { Baseline, Filter, Weight, Alternatives }
 

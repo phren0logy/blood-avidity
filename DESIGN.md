@@ -224,7 +224,7 @@ as development data. Reserve separate unseen judgments for the adoption gate.
 
 ## Frequency filter review
 
-Keep lexical v1 unchanged. The [test-only comparison](avidity/comparison_tests.blood)
+Keep lexical v1 unchanged. The [test-only comparison](lab/policies/comparison_tests.blood)
 drops a term when at least half of the currently authorized passages contain
 it. We chose the threshold before reading the independent [ferry judgments](avidity/ferry_tests.blood).
 Repeated occurrences count once per passage. The experiment then calls the
@@ -262,7 +262,7 @@ judgments to evaluate any future abstention rule.
 
 ## Soft weighting and abstention review
 
-The [experiment](avidity/weight_tests.blood) fixes two decisions separately.
+The [experiment](lab/policies/weight_tests.blood) fixes two decisions separately.
 For N authorized passages, give each distinct matching query term weight
 N − df + 1, where df counts authorized passages containing the term.
 A ubiquitous match retains one point. Use the v1 bytewise ID tie order.
@@ -339,7 +339,7 @@ the labeled source rank (zero for no overlap), the ID-ordered first result,
 its score, the number sharing that score, whether ranks five and six tie,
 and the total hit count.
 
-The first experiment changes only the query. [A fixed English list](avidity/function_words_tests.blood)
+The first experiment changes only the query. [A fixed English list](lab/policies/function_words_tests.blood)
 removes common function words, with no fallback. The [result](lab/festival-filter.csv)
 loses too much evidence to adopt. Q46 asks about a daily charge for secure
 storage. Seven passages tie at score two. The lockers passage ranks sixth.
@@ -355,7 +355,7 @@ Keep the separate repair holdout unscored until the next comparison is fixed.
 
 ## Frequency weighting on the festival questions
 
-The [test-only reranker](avidity/weight_tests.blood) now orders every v1
+The [test-only reranker](lab/policies/weight_tests.blood) now orders every v1
 candidate so the same rule can be evaluated at one and five. It uses the
 existing request-local frequency counter and v1 tie order. The earlier
 two-match gate still uses the distinct match count. The festival experiment
@@ -377,8 +377,8 @@ sum of N − df + 1 over distinct matching terms, then ascending bytewise ID.
 Keep the original lexical scores. Apply the display limit last, after
 ordering the entire group, including candidates beyond the cutoff.
 
-The two frequency experiments share the same [score calculation](avidity/weight_tests.blood).
-Only their use of that score differs. The [checks](avidity/alternatives_tests.blood)
+The two frequency experiments share the same [score calculation](lab/policies/weight_tests.blood).
+Only their use of that score differs. The [checks](lab/policies/alternatives_tests.blood)
 require an identical winner, the same ID-to-score mapping and the same
 lexical score at every rank. This preserves every visible tie. It cannot
 fix an incorrect first choice or make a false offer disappear.
@@ -391,7 +391,7 @@ already reachable by expanding a cutoff tie in v1.
 
 ## What expansion can recover
 
-The [expansion replay](lab/expansion.blood) models Fibril c571cf3 with an
+The [expansion replay](lab/policies/expansion.blood) models Fibril c571cf3 with an
 unchanged authorized scope. Each source supplies one passage in fixture
 order. Fibril assigns p1 through p25, displays ten matches, hides the
 eleventh for its notice and adds ten to the limit on each more request.
@@ -429,3 +429,34 @@ width W, scoring evaluates Q × D × W component products, followed by sorting
 C hits. The final limit alone cannot bound this work. Callers bound the pool
 and dimensions before scoring. Fibril must validate signed results separately
 from positive lexical scores, recheck access and invalidate stale pages.
+
+## First independently judged model trial · proposed protocol
+
+Keep the repair holdout sealed until Affinity verifies the pinned tokenizer
+and model against independent reference outputs. A successful inference
+smoke test or a synthetic MaxSim fixture cannot establish model parity.
+Before scoring, jointly freeze the two code revisions, compiler, runtime,
+asset identities, role settings, supported text and truncation rules.
+Require every input to be supported. Stop on unsupported text or invalid
+vectors and report the gap without dropping cases.
+
+Use the 12 independently labeled questions and six unanswered controls
+from the [frozen reserve](CLAIMS.md#first-model-trial--open). Preserve
+IDs, source order and content. Affinity produces query and document rows.
+Avidity runs lexical v1 once per query and compares two fixed pools with
+the same query and document vectors.
+
+* Take up to five positive lexical hits, breaking ties by ascending ID.
+  Record any tie crossing the cutoff. Compare lexical order to signed
+  MaxSim order on exactly those IDs.
+* Score all 12 eligible sources with MaxSim. This measures ordering with
+  full coverage. Do not credit additions to the pool as ordering gains.
+
+Freeze full rankings before joining labels. For each pool report source
+inclusion out of 12, first and top-five counts out of 12, and first place
+among included sources. Mark a zero denominator undefined. Record ranks,
+shared leads, misses and paired promotions and demotions. In the smaller
+pool top-five success measures inclusion alone. Report six controls
+separately with offered counts, empty pools, leading scores and ties.
+There is no abstention threshold. Do not tune on this run or pool these
+observations with the festival questions.

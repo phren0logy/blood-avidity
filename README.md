@@ -65,3 +65,36 @@ lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
 
 [MIT](LICENSE) © 2026 Andrew Nanton. The bundled Blood skill has its
 [own MIT notice](.agents/skills/blood/LICENSE).
+
+## Replay the lexical experiments
+
+The [lab](lab/policies/report.blood) keeps rejected policies outside the
+workspace. The following Bash commands assemble a disposable Blood package
+from the same scorer and invented fixtures. The temporary filenames let
+the binary use test helpers. The repair holdout is excluded. Run from the
+repository root with Blood 0.0.26 and a fresh default Blood store.
+
+```bash
+(
+set -e
+root=$PWD
+tmp=$(mktemp -d)
+blood new "$tmp/replay" --name avidity
+cp avidity/lib.blood "$tmp/replay/main.blood"
+cp avidity/{garden,ferry,museum,recall,reserve,lexical,expansion}_tests.blood lab/policies/*.blood "$tmp/replay/"
+cd "$tmp/replay"
+for file in *_tests.blood; do mv "$file" "${file%_tests.blood}_fixture.blood"; done
+blood check
+BLOOD_NO_VERDICT_CACHE=1 blood test
+blood lint
+blood run avidity.main > festival.txt
+blood run avidity.main -- grade > festival.csv
+blood run avidity.main -- filter > festival-filter.csv
+blood run avidity.main -- weight > festival-weight.csv
+blood run avidity.main -- alternatives > festival-alternatives.csv
+blood run avidity.main -- expand > expansion.csv
+blood run avidity.main -- rotate > rotations.csv
+for file in festival.txt *.csv; do cmp "$file" "$root/lab/$file"; done
+
+)
+```

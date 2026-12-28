@@ -34,7 +34,10 @@ priv fn alternatives(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputErr
 }
 
 priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputError } {
-    let hits = lexical(query, std.u64.MAX, corpus)?
+    reweight(lexical(query, std.u64.MAX, corpus)?, query, corpus)
+}
+
+priv fn reweight(move hits: Vec<Hit>, query: str, corpus: [Passage]) -> Vec<Hit> {
     if hits.is_empty() { return [] }
     let scores = frequency_scores(query, corpus)
     for i in 0..hits.len() {
@@ -54,7 +57,7 @@ priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputEr
 priv fn winner(query: str, corpus: [Passage], weighted: bool) -> Option<Hit> fails { InputError } {
     let candidates = lexical(query, std.u64.MAX, corpus)?
     if candidates.is_empty() || !weighted { return candidates.get_cloned(0) }
-    let ranked = weighted_hits(query, corpus)?
+    let ranked = reweight(candidates.clone(), query, corpus)
     for h in candidates {
         if h.id == ranked[0].id { return .Some(h.clone()) }
     }

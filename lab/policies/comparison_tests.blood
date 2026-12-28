@@ -27,35 +27,25 @@ priv fn minority_query(query: str, corpus: [Passage]) -> str {
     std.text.join(kept, " ")
 }
 
-priv fn ranks_at_five(corpus: [Passage], cases: [Judgment], filter: bool) -> Vec<u64> fails { InputError } {
-    let ranks: Vec<u64> = []
+priv fn minority_ranks(corpus: [Passage], cases: [Judgment]) -> Vec<u64> fails { InputError } {
+    let reduced: Vec<Judgment> = []
     for item in cases {
-        let query = if filter { minority_query(item.question, corpus) } else { item.question.clone() }
-        let hits = lexical(query, 5, corpus)?
-        let rank: u64 = 0
-        for i in 0..hits.len() {
-            if hits[i].id == item.source { rank = i + 1 }
-        }
-        ranks.push(rank)
+        reduced.push(Judgment { question: minority_query(item.question, corpus), source: item.source.clone() })
     }
-    move ranks
+    ranks_at_five(corpus, reduced)?
 }
 
 test "observed ranks for independently labeled ferry questions and garden comparison" {
-    assert ranks_at_five(garden(), judgments(), true)? == [0, 0, 2, 0, 0, 1, 1, 0, 0, 1]
-    assert ranks_at_five(ferry(), ferry_questions(), false)? == [1, 3, 1, 1, 5, 2, 0, 1, 2, 5, 2, 2]
-    assert ranks_at_five(ferry(), ferry_questions(), true)? == [1, 0, 1, 1, 4, 2, 0, 1, 2, 0, 2, 2]
+    assert minority_ranks(garden(), judgments())? == [0, 0, 2, 0, 0, 1, 1, 0, 0, 1]
+    assert minority_ranks(ferry(), ferry_questions())? == [1, 0, 1, 1, 4, 2, 0, 1, 2, 0, 2, 2]
 }
 
-test "neither method abstains on the four unanswered ferry questions" {
+test "minority filtering offers candidates on the four unanswered ferry questions" {
     let corpus = ferry()
-    let original: Vec<u64> = []
     let filtered: Vec<u64> = []
     for q in unanswered() {
-        original.push(lexical(q, 5, corpus)?.len())
         filtered.push(lexical(minority_query(q, corpus), 5, corpus)?.len())
     }
-    assert original == [5, 5, 2, 5]
     assert filtered == [3, 5, 2, 4]
 }
 

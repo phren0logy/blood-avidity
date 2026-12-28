@@ -137,7 +137,7 @@ interfaces. The standalone workflow remains independent of the joint run.
 The [independent ferry set](avidity/ferry_tests.blood), Git blob
 `9f6577f2cebf090c7b19365aa16ee718284134ec`, has twelve answerable
 questions and four unanswered controls. A separate author supplied the data
-by hand without seeing the method. The [comparison tests](avidity/comparison_tests.blood)
+by hand without seeing the method. The [comparison tests](lab/policies/comparison_tests.blood)
 exercise both methods on the same authorized passages. Blood 0.0.26 passed
 23 uncached tests, 23 explicit native tests and the two ferry-named VM tests.
 Both the lexical implementation and original garden judgments are unchanged.
@@ -182,7 +182,7 @@ or deployment budget follows from them.
 Blood 0.0.26 over f021d02. The [independent museum judgments](avidity/museum_tests.blood)
 were fixed as blob `88008f7960ecd8758fcd3ea48d92ab28204ce89e` before
 scoring. The earlier garden and ferry sets are development data. Each
-answerable question has one labeled source. The [regression](avidity/weight_tests.blood)
+answerable question has one labeled source. The [regression](lab/policies/weight_tests.blood)
 compares first-hit relevance and the two-match gate separately for each
 method. A false offer means presenting a source on an unanswered control.
 The library itself generates no answers.
@@ -369,24 +369,17 @@ and 5/5. The filter returned hits on 2/4 and 4/5. These count false offers,
 not generated answers. The 12 repair questions and six repair controls
 remain unscored. No encoder participated.
 
-**Reproduction.** With Blood 0.0.26 create a disposable binary named avidity.
-Use [blind.blood](lab/blind.blood) as main.blood, lib.blood from the revision
-being checked, the two fixture functions from reserve_tests.blood and
-reduced_query from [function_words_tests.blood](avidity/function_words_tests.blood).
-Include frequency_scores, alternatives and weighted_hits from
-weight_tests.blood and frequencies from
-comparison_tests.blood. For 318088a also include its private terms helper.
-At 71e9a10 lib.blood already defines it. Run `blood run avidity.main` for
-the complete ranking, then append `-- grade` and `-- filter` for the two CSV
-reports. Both revisions reproduced all three files byte for byte. The
-ordinary workflow tests the top-five rank vectors and control counts.
+**Reproduction.** The [policy replay](README.md#replay-the-lexical-experiments)
+uses one copy of the library and fixtures. Both 318088a and 71e9a10
+reproduced the baseline and filter files byte for byte. The ordinary
+workflow checks frozen top-five ranks and unanswered offer counts.
 
 ## Positive frequency weighting · observed
 
 With the same 25 sources and 50 questions, we tested one change to lexical
 v1. Each distinct matching term contributes N − df + 1 where N counts
 authorized passages and df counts authorized passages containing that term.
-Every matching term contributes at least one. [Tests](avidity/weight_tests.blood)
+Every matching term contributes at least one. [Tests](lab/policies/weight_tests.blood)
 check the entire candidate ID set on each question and the labeled ranks.
 The [weighted CSV](lab/festival-weight.csv) comes from the same reproduction
 procedure with `-- weight`. Both 71e9a10 and 318088a reproduced the baseline,
@@ -422,9 +415,8 @@ was not ranked. No production scoring, dependency or interface changed.
 
 Using Blood 0.0.26 and the same festival data, both 71e9a10 and 318088a
 scorers reproduced the [alternative ranks](lab/festival-alternatives.csv)
-byte for byte. In the lab reproduction above, include the helpers through
-weighted_hits in [weight_tests.blood](avidity/weight_tests.blood) and run
-`blood run avidity.main -- alternatives`. The [test suite](avidity/alternatives_tests.blood)
+byte for byte. Use the same replay with
+`blood run avidity.main -- alternatives`. The [test suite](lab/policies/alternatives_tests.blood)
 checks each original score and candidate, including 50 answerable questions
 and all nine previously seen unanswered controls.
 
@@ -493,10 +485,8 @@ assign p((index + shift) mod 25 + 1) at fixed zero-based index.
 
 All counts are out of 50. These are 25 rotations, not all permutations.
 The [tests](avidity/expansion_tests.blood) split shifts into five groups
-after a single VM test exceeded its step budget. To reproduce both CSVs,
-use a disposable Blood binary named avidity with lib.blood, the two
-festival fixture functions, the expansion tests and lab/expansion.blood
-as main.blood. Run `blood run avidity.main` and repeat with `-- rotate`.
+after a single VM test exceeded its step budget. The same replay uses
+`-- expand` and `-- rotate` for the two CSVs.
 
 ## Supported reranking · observed
 
@@ -550,3 +540,20 @@ loop-vectorization warning, so timings remain provisional.
 Fibril reports that revision 48442b7 now displays Q5 as 10 + 10 + 3
 without redisplaying previous rows. The repeated-row counts in the earlier
 expansion study apply to c571cf3 only.
+
+## Policy separation · observed
+
+With Blood 0.0.26 and the unchanged scorer from ba62e8d, the
+[workspace regressions](avidity/recall_tests.blood) preserve baseline
+ranks for 72 questions and offer counts for nine unanswered controls.
+The [disposable replay](README.md#replay-the-lexical-experiments) checks
+four rejected policies and historical pagination using the same scorer.
+All seven reports matched byte for byte. The 40 workspace and 38 replay
+tests overlap. The replay excludes model dependencies and the repair reserve.
+
+## First model trial · open
+
+The [protocol](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
+uses repair blob `9511a7a996a9bba9efd16a212852a86a167be49b`.
+Independent model parity and a joint revision freeze remain open. No
+repair rankings or measured model quality are claimed.

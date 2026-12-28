@@ -1,14 +1,5 @@
 namespace avidity
 
-priv struct Judgment {
-    question: str
-    source: str
-}
-
-priv fn passage(id: str, text: str) -> Passage {
-    Passage { id: id.clone(), text: text.clone() }
-}
-
 @derive(Copy)
 priv struct Cost {
     count: u64 = 0
@@ -60,9 +51,8 @@ priv fn evaluate(mode: str, start: u64, local: bool) needs { std.sys.Stdio } fai
     summary("$mode miss", miss)
 }
 
-pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, InputError } {
-    let args = std.os.args()
-    if args.len() == 1 && args[0] == "rotate" {
+priv fn expansion(rotate: bool) needs { std.sys.Stdio } fails { std.sys.IoError, InputError } {
+    if rotate {
         std.sys.Stdio.write_out("shift,first,five,ten,inclusive_first,inclusive_five,inclusive_ten,all\n")?
         for shift in 0..25 {
             let c = rotation(shift)?
@@ -70,7 +60,6 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, Inpu
         }
         return
     }
-    assert args.is_empty()
     std.sys.Stdio.write_out("mode,question,source,id,rank,initial,extra,repeated,clicks,tie_prompts,first_prompt_tied,recovered_at_original_cutoff_score\n")?
     evaluate("cli", 10, true)?
     evaluate("frozen", 5, false)?
