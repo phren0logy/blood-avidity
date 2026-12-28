@@ -23,16 +23,20 @@ blood run workflow.main -- verify
 
 This checks the workspace, runs uncached tests and lints both packages.
 The library has no executable entry point. Tests use invented data.
+The root has no package dependencies or lockfile. It needs no package fetch.
 
 ## Optional Affinity integration
 
 The [joint lab](lab/interop/joint/axes_tests.blood) checks two published
 revisions. Its [lock](lab/interop/package.lock) includes Affinity and regex
 only as test dependencies. Root verification stays independent.
+On a cold cache, ordinary fetch obtains the provenance receipts needed by
+frozen fetch. Stop if the tracked lock changes. If you set `BLOOD_DB`,
+use a separate store for the lab because each store belongs to one workspace.
 
 ```sh
 cd lab/interop
-blood pkg fetch --frozen
+blood pkg fetch && git diff --exit-code HEAD -- package.lock && blood pkg fetch --frozen
 blood check
 BLOOD_NO_VERDICT_CACHE=1 blood test
 blood lint

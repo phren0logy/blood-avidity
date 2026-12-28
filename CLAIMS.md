@@ -292,3 +292,41 @@ pins a85528dc6e678cfe4cb8fa8415ec89e31e698b8f. Fibril reported 56 passing
 tests, VM seeds, CLI drills and a successful clean-clone frozen fetch.
 Coverage included the p2-only scope, scripted invalid responses, stale hits
 and lexical cases. The scaling numbers above exclude this caller.
+
+## Kitchen retrieval and holdout · observed
+
+At 03a4536, Blood 0.0.26 passed 33 tests on Linux in the uncached workflow,
+native and VM. Independent Apple M2 Max validation on macOS 27.4 with Blood
+0.0.26 (#26b18274) reported 33 workflow passes, zero lint findings, and
+the three new kitchen tests plus supplied-status case passing on native
+and VM. The [independent labels](avidity/kitchen_tests.blood) put the
+relevant source first for two of three answerable questions and second
+for the accepted quote. The unanswered paint question still returns a
+source. Removing K1 promotes K2. Unicode cases check ASCII-only folding,
+distinct combining marks and preservation of non-ASCII punctuation.
+
+For the [synthetic quote comparison](avidity/maxsim_tests.blood) the
+cancelled quote scores 1 and the accepted one 2. Omitting its status row
+reduces the latter to 1. These are arithmetic controls only. A subsequent
+cutoff test distinguishes the tied and singleton scopes at limit two.
+The [additional repair reserve](avidity/repair_reserve_tests.blood) has
+12 sources, 12 independently labeled questions and six unanswered controls,
+blob `9511a7a996a9bba9efd16a212852a86a167be49b`. Only structural checks ran.
+Keep this stratum separate from the original 50-question encoder reserve.
+
+## Cold package bootstrap and supplied layer rows · observed
+
+A clean Git clone can reuse package receipts. With an empty BLOOD_PKG_CACHE
+and distinct new BLOOD_DB paths for each workspace, root verification
+succeeded without fetching dependencies. The lab's initial frozen fetch
+failed on the missing Affinity receipt. [Ordinary fetch](README.md#optional-affinity-integration)
+verified three dependencies without changing the tracked lock. Frozen fetch
+then succeeded. The earlier clean-clone runs did not establish cold bootstrap.
+
+The [joint lab](lab/interop/joint/axes_tests.blood) uses fixed document
+components from [Affinity's miniature oracle](https://github.com/phren0logy/blood-affinity/blob/1149f7cd327e1f3fab6863ebf506e6d832d8f1ba/affinity/layer_tests.blood).
+For positive axes the best x and y sum to 1.4396305057040799. Opposite axes
+select the negated minima and sum to −0.5730921140074873. The 1.2e−7
+absolute tolerance covers rounding each unit component to f32. The lab
+consumes supplied numbers through the pinned embedding API. It does not run
+the private layer or establish model quality.

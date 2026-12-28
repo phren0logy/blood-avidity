@@ -49,3 +49,12 @@ test "kitchen labels preserve accented case composition and non-ASCII punctuatio
     assert lexical("café", 4, labels)? == [hit("p3", 1)]
     assert lexical("cafe", 4, labels)?.is_empty()
 }
+
+test "a limit-one hit alone cannot reveal a tie at the cutoff" {
+    let notes = kitchen_notes()
+    let top = lexical(QUOTE_QUESTION, 1, notes)?
+    assert top == [hit("K1", 2)]
+    assert lexical(QUOTE_QUESTION, 1, notes[0..1])? == top
+    assert lexical(QUOTE_QUESTION, 2, notes)? == [hit("K1", 2), hit("K2", 2)]
+    assert lexical(QUOTE_QUESTION, 2, notes[0..1])? == top
+}

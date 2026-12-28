@@ -296,3 +296,18 @@ exercise partial matches, an intervening miss, repeated words, non-ASCII
 text and a 130-term query. No scoring policy or new public type is needed.
 Fibril owns removing its local passage and hit copies. Its scope checks
 and scripted invalid-response tests remain caller responsibilities.
+
+## Kitchen retrieval review
+
+The [five-note corpus](avidity/kitchen_tests.blood) asks which cabinet quote
+was accepted. The cancelled K1 and accepted K2 both match “cabinet quote”.
+The verb “accept” misses “accepted”. K1 sorts first even with reversed input.
+A single K1 result at limit one looks identical with or without K2 in scope.
+A caller that needs to detect a cutoff tie can request one extra authorized
+candidate and compare adjacent scores before presentation. Fibril owns
+scope, display limits and validation. The scorer has no lifecycle policy.
+
+The [supplied status rows](avidity/maxsim_tests.blood) deliberately encode the
+answer. They show what MaxSim does when evidence survives or is clipped.
+They do not measure an encoder. The independently authored repair questions
+remain outside development runs until the intended comparison is frozen.
