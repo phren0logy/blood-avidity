@@ -311,3 +311,26 @@ The [supplied status rows](avidity/maxsim_tests.blood) deliberately encode the
 answer. They show what MaxSim does when evidence survives or is clipped.
 They do not measure an encoder. The independently authored repair questions
 remain outside development runs until the intended comparison is frozen.
+
+## Festival baseline and one query filter
+
+The original 50 festival questions are now development data. [Frozen outputs](lab/festival.txt)
+were captured before inspecting individual judgments. Each of the 25 source
+IDs represents one passage. [Per-question grades](lab/festival.csv) record
+the labeled source rank (zero for no overlap), the ID-ordered first result,
+its score, the number sharing that score, whether ranks five and six tie,
+and the total hit count.
+
+The first experiment changes only the query. [A fixed English list](avidity/function_words_tests.blood)
+removes common function words, with no fallback. The [result](lab/festival-filter.csv)
+loses too much evidence to adopt. Q46 asks about a daily charge for secure
+storage. Seven passages tie at score two. The lockers passage ranks sixth.
+Filtering leaves zero hits. Q35 asks about limited mobility. The wheelchair
+passage has no exact overlap. Filtering replaces the radio passage with the
+campervan passage and still misses the answer. Q17 puts the correct cargo
+passage second among three leaders before filtering and drops it afterwards.
+
+Fibril owns disclosing ties and showing additional eligible results. A tie
+notice cannot recover a passage with zero overlap. A unique first hit also
+does not establish that a passage answers the question. No change to v1.
+Keep the separate repair holdout unscored until the next comparison is fixed.

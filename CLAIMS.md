@@ -330,3 +330,51 @@ select the negated minima and sum to −0.5730921140074873. The 1.2e−7
 absolute tolerance covers rounding each unit component to f32. The lab
 consumes supplied numbers through the pinned embedding API. It does not run
 the private layer or establish model quality.
+
+## Festival baseline · observed
+
+The original [50 judgments](avidity/reserve_tests.blood) were fixed at
+71e9a10 (blob ef63fd5a9cfa6d7e28d13b7fc58bbb28e06a41c4). Each query searched
+all 25 sources, one passage per source. We used the question text alone
+for ranking, captured [all ordered IDs and scores](lab/festival.txt) before
+reviewing the labels, then graded. The file's Git blob is
+`b2692d3963ca409cad949bf656015b21e67bd9e2` for both 71e9a10 and 318088a.
+The public fixture was accessible during ranking. This was procedural
+blinding, with no claim of independent human adjudication.
+
+| Outcome out of 50 | [Frozen v1](lab/festival.csv) | [English filter](lab/festival-filter.csv) |
+| --- | ---: | ---: |
+| Labeled first | 12 | 10 |
+| Labeled in first five | 23 | 22 |
+| Shared first place | 27 | 19 |
+| Correct first via ID tie-break | 3 | 4 |
+| Labeled tied for first but ordered later | 7 | 9 |
+| Tie spanning fifth and sixth | 43 | 2 |
+| Labeled tied across cutoff and included | 4 | 2 |
+| Labeled tied across cutoff and excluded | 15 | 0 |
+| Labeled below fifth with positive score | 21 | 0 |
+| Labeled absent | 6 | 28 |
+| No hits at all | 0 | 4 |
+
+Baseline recall was 24% at one and 46% at five. The 27 top-five misses
+include 15 cutoff ties, six lower-scoring hits and six with no overlap
+(Q8, Q11, Q13, Q14, Q35 and Q43). The filter was fixed after inspecting
+the baseline. Its four empty outputs were Q8, Q13, Q15 and Q46. Fewer
+ties did not improve recall. Keep this experiment test-only.
+
+**Unanswered controls.** All 50 festival questions have labels. On the
+separate previously seen [ferry](avidity/ferry_tests.blood) and
+[museum](avidity/museum_tests.blood) controls, v1 returned hits on 4/4
+and 5/5. The filter returned hits on 2/4 and 4/5. These count false offers,
+not generated answers. The 12 repair questions and six repair controls
+remain unscored. No encoder participated.
+
+**Reproduction.** With Blood 0.0.26 create a disposable binary named avidity.
+Use [blind.blood](lab/blind.blood) as main.blood, lib.blood from the revision
+being checked, the two fixture functions from reserve_tests.blood and
+reduced_query from [function_words_tests.blood](avidity/function_words_tests.blood).
+For 318088a include the private terms helper from comparison_tests.blood.
+At 71e9a10 lib.blood already defines it. Run `blood run avidity.main` for
+the complete ranking, then append `-- grade` and `-- filter` for the two CSV
+reports. Both revisions reproduced all three files byte for byte. The
+ordinary workflow tests the top-five rank vectors and control counts.
