@@ -405,3 +405,27 @@ Bytewise sorting makes p10 precede p2. This changes strict recall without
 changing the evidence available. Compare strict results alongside coverage
 after including the entire cutoff tie. Keep v1 and avoid inferring relevance
 from order among equal scores.
+
+## Supported opt-in reranking
+
+Call `lexical` on the authorized scope with a pool limit wider than the
+display limit, or supply a different bounded authorized pool. The caller
+keeps the mapping from opaque IDs to checked embeddings alive. Pass a
+borrowed query, a positive final limit and a slice of Candidate values to
+[rerank](avidity/maxsim.blood). Each candidate borrows its ID and document
+TokenView. Avidity checks query validity even for an empty pool, rejects
+empty or duplicate IDs and checks every document before computing any
+scores. Failures use the existing InputError and VectorError types.
+
+Validation runs once per input. Both public scoring paths share one private
+MaxSim implementation. The pair API remains useful for a single comparison.
+Reranking returns owned MaxSimHit values ordered by descending signed f64,
+then ascending bytewise ID. Its result type identifies the method. Zero and
+negative scores are eligible. Apply the final limit after ordering. No score
+threshold, cross-request cache, lexical mixture or encoder is implied.
+
+For C candidates with D total retained document rows, Q query rows and
+width W, scoring evaluates Q × D × W component products, followed by sorting
+C hits. The final limit alone cannot bound this work. Callers bound the pool
+and dimensions before scoring. Fibril must validate signed results separately
+from positive lexical scores, recheck access and invalidate stale pages.

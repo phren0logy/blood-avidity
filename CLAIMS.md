@@ -508,3 +508,45 @@ a third-to-first promotion at limit one, exclusion and restoration, empty
 scope, zero limit, invalid tail entries, all-negative ties, zero scores
 and owned results after a dynamic pool goes out of scope. Scores are
 synthetic. Avidity cannot recover documents omitted from the caller's pool.
+
+## Reranking integration and cost · observed
+
+Public revision bd86cf8 passed 53 uncached tests and zero lint findings.
+A separate scratch clone on macOS 27.4 arm64, Blood 0.0.26 (#26b18274),
+passed three rerank cases and the dynamic pool case on both VM and native.
+The [joint lab](lab/interop/joint/axes_tests.blood) pins that consumer and
+Affinity e7e4291. In rerank-toy-v1, ASCII tokenization and projection of
+invented hidden rows yield signed scores −1, 1 and 2 for x!y, x and xy.
+The last document wins at limit one. A fourth v2 document rejects the
+entire request even at that limit. This demonstrates the interface only.
+
+**Candidate recall.** For the 50 development questions with local p1..p25
+IDs, the [measured lexical pools](lab/expansion.csv) contain the labeled
+source for 32, 37, 43 and 44 questions at sizes 5, 10, 20 and 25 respectively.
+These are upper bounds on what reranking those pools can recover. No real
+encoder outputs were available for the corpus. There is no measured semantic
+quality gain. No blind repair question was scored.
+
+**Cost.** In a disposable Blood 0.0.26 binary named avidity, use the
+[benchmark](lab/rerank.blood) as main.blood with lib.blood and maxsim.blood
+from bd86cf8. Each synthetic query has eight rows. Each document has 64
+rows, width 128. The final document alone points along the query direction
+and must score eight at limit one. Construction is outside the timed loop.
+Run `blood run avidity.main` for per-call cumulative allocation bytes, then
+`blood bench --samples 9 --min-ms 25 --warmup-ms 30`.
+
+| Candidates | Median | p95 | Allocated bytes | Benchmark peak RSS |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 192 µs | 289 µs | 960 | 2.4 MiB |
+| 20 | 765 µs | 808 µs | 3608 | 2.8 MiB |
+| 50 | 1904 µs | 2050 µs | 9928 | 3.8 MiB |
+
+On beefmarchy, matched `blood profile avidity.main --release --runs 6`
+runs with `--alloc` and `--heap-live` cover all three sizes including
+construction. Cumulative allocation was 2.5 MiB, peak tracked live heap
+1.6 MiB and tracked bytes at exit zero. Clang 23.1.5 raised the known
+loop-vectorization warning, so timings remain provisional.
+
+Fibril reports that revision 48442b7 now displays Q5 as 10 + 10 + 3
+without redisplaying previous rows. The repeated-row counts in the earlier
+expansion study apply to c571cf3 only.
