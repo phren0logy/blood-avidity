@@ -2,19 +2,84 @@ This is a Blood workspace (`workspace.blood` lists member packages).
 Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.
 Run `blood check` and `blood test` after edits (both auto-sync disk).
 
-Read the [pinned Blood skill](.agents/skills/blood/SKILL.md) before editing
-code. Prefer the installed compiler's guide if upstream guidance differs.
-Use idiomatic Blood for implementation, tests, dependencies and automation.
-Check the standard library and first-party packages first.
+## Avidity workflow
 
-Start new projects with `blood new`. Pin the compiler, include its complete
-`share/skill` under `.agents/skills/blood/` with the upstream license and add
-these conventions to the generated AGENTS.md. Consult `blood guide upgrading`
-and use Blood's upgrade tooling when changing the pin. Refresh the skill too.
+Read the [pinned Blood skill](.agents/skills/blood/SKILL.md) and
+[design handoff](DESIGN.md). Keep ranking independent of the filesystem,
+network, application state and grants. Use invented passages and independent
+expected results. Start fresh after model changes. Avoid migrations and
+compatibility shims.
 
-Keep ranking independent of filesystem, network, app state and grants.
-Use invented passages, disposable data and independent expected results.
-Start fresh after model changes. Avoid migrations and compatibility shims.
-Add named regressions. Use verify for finite models, Blood Oath for supported
-contracts and Coag for extended campaigns with compatible toolchains.
-Run `blood run workflow.main -- verify` at the workspace root before finishing.
+Run `blood run workflow.main -- verify` at the workspace root before
+finishing. It checks both packages, runs uncached tests and lints the code.
+Avidity ships a library. Add build steps for any future binaries.
+
+Start projects with `blood new`. Pin the compiler, commit its complete
+`share/skill` as `.agents/skills/blood/` with the upstream license and extend
+the generated AGENTS.md with the local skill link and these conventions.
+
+## Shared project guidance
+
+Before handoff or release, compare the [phren0logy Blood projects overview](docs/blood-ecosystem.md)
+with `blood-language-experiments/docs/blood-ecosystem.md` on `experiment/next`.
+Refresh the local copy verbatim, verify it matches and keep the README link.
+If the source is unavailable, record that gap. Keep project-specific notes
+outside the shared document. Include this rule and the overview in new repos.
+Check that Git ignores build outputs and disposable data while tracking
+source, skill files and applicable dependency locks.
+
+### Implementation and dependencies
+
+- Load the pinned Blood skill before planning, reviewing or editing. Prefer
+  the pinned guide when upstream instructions differ. Check `blood guide std`,
+  `blood guide packages`, `blood guide style` and `blood guide testing` first.
+  Follow `blood guide upgrading` and refresh the skill and license on upgrades.
+- Use idiomatic Blood for implementation, dependencies, fixtures, generators,
+  tests, process drills and automation. Only a compelling cryptography or
+  security need can justify an exception. Before introducing one, document
+  its rationale, scope, Blood replacement and removal checks in
+  `lab/REPLACEMENTS.md`.
+- Prefer first-party packages and typed services with replaceable layers.
+  Pin external sources and keep durable formats and regression fixtures
+  under project control. Commit `package.lock` with dependency changes and
+  verify `blood pkg fetch --frozen` in a fresh checkout when applicable.
+
+### Everyday verification
+
+- Write native Blood tests against independently derived expectations for
+  observable behavior. Use invented, disposable data. Cover boundaries,
+  invalid input and unchanged state after rejected writes.
+- Run focused tests while iterating. When working in parallel, agree on
+  interfaces and assign separate files. After integration, run one Blood
+  workflow on a stable checkout for checks, uncached tests, lint and applicable
+  builds. Repeat the workflow if later edits supersede its results.
+
+### Guarantees and evidence
+
+- For each material guarantee, state the invariant and assumptions before
+  choosing bounds. Maintain `CLAIMS.md` with bounds, revision, toolchain,
+  links to executable evidence and remaining gaps. Label results proved,
+  sampled, observed or inconclusive.
+- Use Blood's `verify` package for protocol and state-machine guarantees,
+  including concurrency, convergence and liveness. Exercise real code or use
+  `Spec.conform` against an independent model. Include proofs in the uncached
+  workflow. Require `assert_proved()` and finite exhaustion for bounded proofs.
+  Assert known state and edge counts and review changes. Leave missing proofs,
+  cutoffs and sampled runs open as proof gaps.
+- Use Blood Oath for supported pure contracts when the compiler and IR match.
+  Replay certificates against the same source. Include a failing negative
+  control. For mutation tests, require the intended assertion to fail.
+  Compilation failures and timeouts do not count.
+
+### Additional checks by risk and toolchain compatibility
+
+- Use seeded VM tests for generated histories and schedules, and Coag for
+  longer campaigns. Save the revision, toolchain, seed or replay token and
+  failing invariant. Replay serially, minimize the corpus and preserve each
+  failure as a named regression.
+- Use MemFs or SimFs for deterministic fault injection. Exercise actual
+  locking, process termination and restart with disposable files. Neither
+  simulated faults nor process kills establish power-loss safety.
+- Compare `blood bench` and `blood profile` runs on the same machine with
+  matched workloads and compiler versions. Report cumulative allocation,
+  peak process memory and retained data separately when measured.

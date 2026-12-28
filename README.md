@@ -10,6 +10,9 @@ release will rank a caller-supplied collection by lexical matches. See the
 [design and implementation handoff](DESIGN.md) for the interface, examples
 and next steps.
 
+See [How the phren0logy Blood projects fit together](docs/blood-ecosystem.md)
+for independent uses and planned integrations.
+
 ## Verify locally
 
 Use Blood 0.0.26 and Clang. From the workspace root, run
