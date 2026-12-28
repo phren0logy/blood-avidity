@@ -73,3 +73,29 @@ test "tag-like IDs and label prefixes never supply passage evidence" {
     assert lexical("sink", 3, items)? == [hit("p", 1)]
     assert lexical("sin", 3, items)?.is_empty()
 }
+
+test "partial matches do not carry across skipped or reordered passages" {
+    let query = "  A a B,,,c café CAT  "
+    let items = [
+        passage("s", "a!A a\tB b"),
+        passage("t", "abc CafÉ CATS"),
+        passage("u", "a c café café!"),
+        passage("v", "B a, b! b C cat CAFé café"),
+        passage("w", "café")
+    ]
+    assert lexical(query, 5, items)? == [hit("v", 5), hit("u", 3), hit("s", 2), hit("w", 1)]
+    assert lexical(query, 5, items[1..3])? == [hit("u", 3)]
+    assert lexical(query, 5, [items[4].clone(), items[0].clone()])? == [hit("s", 2), hit("w", 1)]
+}
+
+test "more than 64 distinct terms count once each across adjacent passages" {
+    let query = ""
+    for i in 0..130 { query.push(" word$i word$i") }
+    let items = [
+        passage("z", query),
+        passage("y", "word0 word63 word64 word127 word129 word130"),
+        passage("x", "WORD64-word64,word127"),
+        passage("w", query)
+    ]
+    assert lexical(query, 4, items)? == [hit("w", 130), hit("z", 130), hit("y", 5), hit("x", 2)]
+}

@@ -1,0 +1,87 @@
+namespace avidity
+
+// Eight interleaved maintenance routes. IDs sort numerically within the fixture.
+priv fn notes(n: u64) -> Vec<Passage> {
+    let topics = [
+        "Copper valve replacement schedule. West pump station winter inspection checklist and repair estimate.",
+        "Check the valve on the kitchen radiator. The replacement parts will arrive next Monday.",
+        "Review the winter schedule for the morning shuttle from the west entrance.",
+        "Update the pump station runbook. Ask the mechanic for a repair estimate.",
+        "Inspection checklist for the emergency exit lights above the back stairs.",
+        "Replace the brass door handles in the gallery and the lock beside reception.",
+        "Collect the missing receipts for the training course at the library.",
+        "Order new filters for the ventilation system before the school holidays."
+    ]
+    let corpus: Vec<Passage> = []
+    for i in 0..n {
+        let topic = topics[i % 8]
+        let route = i / 8
+        let text = "Route $route. $topic The afternoon team will meet at the depot to collect supplies and sign out equipment. Please leave a dated copy of the completed form in the office for the next shift. Record any unexpected delays in the daily log and notify the supervisor before leaving."
+        corpus.push(Passage { id: "p${10000 + i}", text: move text })
+    }
+    move corpus
+}
+
+priv const SHORT: str = "copper"
+priv const MEDIUM: str = "copper valve replacement schedule"
+priv const LONG: str = "copper valve replacement schedule west pump station winter inspection checklist repair estimate"
+
+priv fn correct(hits: [Hit], first: u64, expected: u64) -> bool {
+    if hits.len() != 5 { return false }
+    for i in 0..5 {
+        if hits[i].id != "p${10000 + first + i * 8}" || hits[i].score != expected { return false }
+    }
+    true
+}
+
+test "scope shifts displace and restore every winner across scales" {
+    let corpus = notes(4096)
+    let sizes: Vec<u64> = [64, 512, 4096]
+    for n in sizes {
+        for query in [SHORT, MEDIUM, LONG] {
+            let score: u64 = if query == SHORT { 1 } else if query == MEDIUM { 4 } else { 12 }
+            assert correct(lexical(query, 5, corpus[0..n])?, 0, score)
+            assert correct(lexical(query, 5, corpus[17..n])?, 24, score)
+            assert lexical(SHORT, 5, corpus[1..8])?.is_empty()
+            assert correct(lexical(query, 5, corpus[0..n])?, 0, score)
+        }
+    }
+}
+
+priv fn measure(mut b: std.perf.Bencher, n: u64, query: str) -> u64 {
+    let corpus = notes(n)
+    let sum: u64 = 0
+    while b.step() {
+        let hits = lexical(query, 5, corpus) ?? { return 0 }
+        sum += hits[0].score
+    }
+    sum
+}
+
+pub fn bench_64_short(mut b: std.perf.Bencher) -> u64 { measure(mut b, 64, SHORT) }
+pub fn bench_64_medium(mut b: std.perf.Bencher) -> u64 { measure(mut b, 64, MEDIUM) }
+pub fn bench_64_long(mut b: std.perf.Bencher) -> u64 { measure(mut b, 64, LONG) }
+pub fn bench_512_short(mut b: std.perf.Bencher) -> u64 { measure(mut b, 512, SHORT) }
+pub fn bench_512_medium(mut b: std.perf.Bencher) -> u64 { measure(mut b, 512, MEDIUM) }
+pub fn bench_512_long(mut b: std.perf.Bencher) -> u64 { measure(mut b, 512, LONG) }
+pub fn bench_4096_short(mut b: std.perf.Bencher) -> u64 { measure(mut b, 4096, SHORT) }
+pub fn bench_4096_medium(mut b: std.perf.Bencher) -> u64 { measure(mut b, 4096, MEDIUM) }
+pub fn bench_4096_long(mut b: std.perf.Bencher) -> u64 { measure(mut b, 4096, LONG) }
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let corpus = notes(4096)
+    let sizes: Vec<u64> = [64, 512, 4096]
+    for n in sizes {
+        for query in [SHORT, MEDIUM, LONG] {
+            let score: u64 = if query == SHORT { 1 } else if query == MEDIUM { 4 } else { 12 }
+            let before = std.perf.heap_bytes()
+            let count = std.perf.heap_allocs()
+            let hits = lexical(query, 5, corpus[0..n]) ?? { return 1 }
+            let allocations = std.perf.heap_allocs() - count
+            let bytes = std.perf.heap_bytes() - before
+            if !correct(hits, 0, score) { return 1 }
+            std.sys.Stdio.write_out("$n $score $allocations $bytes\n")?
+        }
+    }
+    0
+}

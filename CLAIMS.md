@@ -225,3 +225,50 @@ Identity projection normalizes those synthetic rows to negative x. The two
 query axes therefore score −1 + 0. Explicitly restoring the omitted positive
 x row changes the score to 1 + 0. The scoring budget excludes tokenization,
 matrix construction and projection. No model weights or inference were used.
+
+## Lexical scaling · observed
+
+For unique eligible IDs, each distinct query term contributes at most one
+point per passage. Reordering or filtering must leave no previous matches
+in the next call. The [scale fixture](lab/scaling.blood) uses eight repeating
+maintenance topics with numbered routes. Every eighth passage matches all
+query terms. For each row below it checks the first five IDs and exact scores,
+drops 17 passages to change every winner, checks a nonmatching scope and
+restores the original request. Both implementations passed normal and
+release fixture tests. The updated root passed 29 tests uncached, on VM
+and native, with zero lint findings. No encoder reserve scoring was run.
+
+Baseline f2e3418 and [updated scorer](avidity/lib.blood) blob
+`0a3f36befc1ca691a21c6f4a944611fbba5a4a84` used the same Blood 0.0.26
+and Clang 23.1.5 on beefmarchy. For each revision create a disposable
+`blood new` binary named avidity, copy its library lib.blood and use the
+scale fixture as main.blood. Run `blood check`, `blood test`, `blood lint`
+and `blood run avidity.main`. The last prints passages, expected score,
+allocation count and cumulative allocated bytes around each call. Inputs
+are built beforehand. Alternate baseline and updated runs twice using
+`blood bench --samples 7 --min-ms 25 --warmup-ms 30`. Times below are
+the range of the two warm medians per request in microseconds, rounded
+to tenths. Allocation columns are bytes per request.
+
+| Passages | Terms | Baseline µs | Updated µs | Baseline bytes | Updated bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 1 | 60.7–61.5 | 19.1–19.1 | 411040 | 32304 |
+| 64 | 4 | 63.5–64.0 | 20.7–21.0 | 413360 | 34648 |
+| 64 | 12 | 64.2–64.3 | 22.7–22.7 | 416440 | 37792 |
+| 512 | 1 | 482.5–482.8 | 153.4–154.6 | 3311420 | 280524 |
+| 512 | 4 | 498.1–506.4 | 163.3–166.5 | 3326796 | 295924 |
+| 512 | 12 | 517.9–520.3 | 179.3–180.1 | 3349852 | 319044 |
+| 4096 | 1 | 3852.6–3876.7 | 1205.7–1218.1 | 26182552 | 1934376 |
+| 4096 | 4 | 4012.2–4018.0 | 1322.6–1326.8 | 26317744 | 2069592 |
+| 4096 | 12 | 4174.8–4192.5 | 1442.8–1443.6 | 26489784 | 2241696 |
+
+`blood profile avidity.main --release --alloc --runs 6` covers setup and
+all nine cases. Of 88.4 MiB cumulative allocation, three table growth sites
+accounted for 70.1 MiB. The revised run allocated 9.3 MiB in total, including
+5.2 MiB for ASCII case folding. At 4096 passages and four terms, allocation
+count fell from 65582 to 4143. Maximum benchmark RSS was 4.2 MiB for both.
+Matched `--heap-live` runs reported 2.0 versus 1.9 MiB peak live heap
+and zero tracked bytes at exit for both. The repeated topics, fixed lengths
+and match density limit generalization. Blood warned about Clang 23.1.5
+optimized loop vectorization. Treat timings as provisional pending reruns
+with an unaffected compiler. These measurements exclude Fibril and I/O.

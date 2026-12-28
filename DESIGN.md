@@ -109,8 +109,8 @@ nonempty collections. Its companion `search_tests.blood` (SHA-256
 injects out-of-scope and malformed replies. Keep that fault injection in
 Fibril. Replace fixture dispatch with one typed Blood scan for arbitrary
 eligible text. The six-order test checks every limit prefix against literal
-answers, including a tie that crosses the cutoff. This costs a scan, temporary
-term sets and sorting all matches even for limit one.
+answers, including a tie that crosses the cutoff. This costs a scan, a request-local
+query map and sorting all matches even for limit one.
 
 Heddly is a comparison for discovery. At
 [cf0a182](https://github.com/phren0logy/heddly/tree/cf0a18234c72e40829770033c46b265235dfc3d3),
@@ -277,3 +277,22 @@ Run root verification separately to exercise current local edits. The lab
 calls Affinity for ASCII splitting, retained positions and projection, then
 passes borrowed embeddings to the same public scorer. No production entry
 point or alternate tokenizer is needed.
+
+## Lexical scaling review
+
+The [profile](CLAIMS.md#lexical-scaling--observed) traced most allocated
+bytes to growing hash tables. The old scan built a distinct set for every
+passage. The ranker only needs membership for the words in this query.
+Index the distinct folded query words once, then look up borrowed words
+from one folded passage at a time. Each query slot starts at zero and
+records the one-based passage number of its last match. It contributes one
+point the first time it appears in this passage. Stop scanning a passage
+when all query words have matched. The slot table dies with the request.
+ID validation still precedes scoring, and sorting and truncation are unchanged.
+
+The [scale fixture](lab/scaling.blood) checks an entire top five after an
+authorized scope shift. The [library regressions](avidity/lexical_tests.blood)
+exercise partial matches, an intervening miss, repeated words, non-ASCII
+text and a 130-term query. No scoring policy or new public type is needed.
+Fibril owns removing its local passage and hit copies. Its scope checks
+and scripted invalid-response tests remain caller responsibilities.

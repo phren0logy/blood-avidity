@@ -34,20 +34,32 @@ pub struct Hit {
 @derive(Copy, Eq)
 pub enum InputError { ZeroLimit, EmptyId, DuplicateId }
 
-priv fn terms(text: str) -> Set<str> {
-    let words: Set<str> = Set.new()
-    let text_lower = std.text.ascii_lower_str(text)
-    let start: u64 = 0
-    // ASCII separators always lie on UTF-8 boundaries.
-    for i in 0..text.len() {
-        let b = text.byte(i)
+// ASCII delimiters always land on UTF-8 boundaries.
+priv fn next_word(lower: str, mut offset: u64) -> Option<view str> from { lower } {
+    let start = offset
+    while offset < lower.len() {
+        let b = lower.byte(offset)
+        offset += 1
         if (b >= 9 && b <= 13) || (b >= 32 && b <= 126 && !std.text.is_ascii_alnum(b)) {
-            if start < i { let _ = words.insert(text_lower[start..i].clone()) }
-            start = i + 1
+            if start < offset - 1 { return .Some(lower[start..offset - 1]) }
+            start = offset
         }
     }
-    if start < text.len() { let _ = words.insert(text_lower[start..text.len()].clone()) }
-    move words
+    if start < offset { return .Some(lower[start..offset]) }
+    .None
+}
+
+priv fn index_query(query: str) -> Map<str, u64> {
+    let lower = std.text.ascii_lower_str(query)
+    let wanted: Map<str, u64> = Map.new()
+    let offset: u64 = 0
+    while next_word(lower, mut offset) is .Some(word) {
+        if !wanted.contains(word) {
+            let index = wanted.len()
+            wanted.insert(word.to_owned(), index)
+        }
+    }
+    move wanted
 }
 
 /// Rank only this request's passages by distinct whole-term overlap.
@@ -59,14 +71,23 @@ pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { 
         if !ids.insert(p.id.clone()) { fail .DuplicateId }
     }
 
-    let wanted = terms(query)
+    let wanted = index_query(query)
     let hits: Vec<Hit> = []
     if wanted.len() == 0 { return [] }
-    for p in passages {
-        let present = terms(p.text)
+    // Passage numbers start at one. A slot records the last passage that
+    // scored this query word, so repetitions never add another point.
+    let seen: Vec<u64> = Vec.filled(wanted.len(), 0)
+    for i in 0..passages.len() {
+        let p = passages[i]
+        let lower = std.text.ascii_lower_str(p.text)
+        let offset: u64 = 0
         let score: u64 = 0
-        for word in wanted.items_view() {
-            if present.contains(word) { score += 1 }
+        while next_word(lower, mut offset) is .Some(word) {
+            let .Some(index) = wanted.lookup(word) else { continue }
+            if seen[index] == i + 1 { continue }
+            seen[index] = i + 1
+            score += 1
+            if score == wanted.len() { break }
         }
         if score > 0 {
             hits.push(Hit { id: p.id.clone(), score, reason: .Lexical })

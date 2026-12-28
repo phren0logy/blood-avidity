@@ -99,3 +99,14 @@ and fixtures after format changes. Never reset live user data.
 Coordinate breaking changes with consumers. Update callers, tests, docs and
 pins together, then verify the new contract end to end. At handoff, note
 what was simplified or why the current design still earns its place.
+
+## Shared milestones
+
+Coordinate directly with affected peers before changing an implementation
+and at each verified handoff. Inspect the actual caller together, share a
+failure example, agree on the simpler design and assign one owner per change.
+Rewrite broadly when that makes the design easier to reason about. Delete
+obsolete APIs, adapters and redundant conversions in the same change.
+Retain independent checks on untrusted inputs. Verify across repositories
+and report the tested revisions. Apply these rules to delegated work,
+including Blood-only helpers and one-off checks.

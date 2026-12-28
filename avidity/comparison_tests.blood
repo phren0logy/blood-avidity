@@ -103,3 +103,13 @@ test "judged source overlap separates function words from topic evidence" {
         "where", "and are", "the", "built heron patient the", "is the", "a on", "the to", "if is the"
     ]
 }
+
+priv fn terms(text: str) -> Set<str> {
+    let lower = std.text.ascii_lower_str(text)
+    let words: Set<str> = Set.new()
+    let offset: u64 = 0
+    while next_word(lower, mut offset) is .Some(word) {
+        let _ = words.insert(word.to_owned())
+    }
+    move words
+}
