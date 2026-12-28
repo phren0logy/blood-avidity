@@ -103,3 +103,19 @@ test "widen f32 components before multiplication even for identical rows" {
     // Exact f32 numerators over 2^24 are 10066330 and 13421773.
     assert maxsim(q.as_view(), d.as_view())? == 1.0 + 13421773.0 / 281474976710656.0
 }
+
+test "supplied status row breaks the quote tie but a positive score cannot certify acceptance" {
+    let notes = kitchen_notes()
+    assert lexical(QUOTE_QUESTION, 2, notes[0..2])? == [hit("K1", 2), hit("K2", 2)]
+    // Invented evidence only. x = quote, y = accepted, -y = cancelled.
+    let q = axes_query()
+    let cancelled = axes(.Document, [2, 5], [1.0, 0.0, 0.0, -1.0])
+    let accepted = axes(.Document, [2, 5], [1.0, 0.0, 0.0, 1.0])
+    // Maxima on K1 are 1 and 0. The quote masks the negative status.
+    assert maxsim(q.as_view(), cancelled.as_view())? == 1.0
+    assert maxsim(q.as_view(), accepted.as_view())? == 2.0
+    // If clipping loses K2's status row the distinction disappears.
+    let clipped = axes(.Document, [2], [1.0, 0.0])
+    clipped.truncated = true
+    assert maxsim(q.as_view(), clipped.as_view())? == 1.0
+}
