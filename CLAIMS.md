@@ -557,3 +557,21 @@ The [protocol](DESIGN.md#first-independently-judged-model-trial--proposed-protoc
 uses repair blob `9511a7a996a9bba9efd16a212852a86a167be49b`.
 Independent model parity and a joint revision freeze remain open. No
 repair rankings or measured model quality are claimed.
+
+## Invented trial evaluator · observed
+
+Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The
+[lab tests](lab/interop/joint/trial_tests.blood) exercise the proposed
+metrics on five invented questions with one target each and two controls.
+The small pool included 3/5 targets. Both orders had 2/5 unique firsts,
+including one singleton win. One target rose, one fell, one stayed and
+two were absent. The full pool had two unique firsts and one shared lead.
+The two controls yielded one nonempty pool with two rows in total versus
+two nonempty pools with 24 rows in total. A negative leading score counted.
+
+Additional tests cover undefined denominators, a tied target displayed
+first and both sides of a cutoff tie. With synthetic unit rows, restricting
+the 12-document order reproduced all five direct rerank positions, including
+negative scores. This is a sampled check of the evaluator and scorer.
+The evaluator assumes complete valid scorer outputs. Asset checks, trial
+execution and abort handling remain outside it. No repair data was scored.

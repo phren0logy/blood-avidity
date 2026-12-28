@@ -452,11 +452,34 @@ the same query and document vectors.
 * Score all 12 eligible sources with MaxSim. This measures ordering with
   full coverage. Do not credit additions to the pool as ordering gains.
 
-Freeze full rankings before joining labels. For each pool report source
-inclusion out of 12, first and top-five counts out of 12, and first place
-among included sources. Mark a zero denominator undefined. Record ranks,
-shared leads, misses and paired promotions and demotions. In the smaller
-pool top-five success measures inclusion alone. Report six controls
-separately with offered counts, empty pools, leading scores and ties.
-There is no abstention threshold. Do not tune on this run or pool these
-observations with the festival questions.
+Reject any truncated query or document, unsupported input, missing row,
+invalid ranking or execution failure. Abort the whole trial without
+publishing partial metrics. Require all 12 documents, 12 answerable
+questions with one eligible target ID each and six controls with no target.
+Freeze complete rankings before joining judgments. Count questions once,
+including repeated targets. Keep controls out of answerable denominators.
+
+The [lab evaluator](lab/interop/joint/trial_tests.blood) consumes trusted
+complete results from both scorers. MaxSim scores each document independently
+of its neighbors. Restricting the full order to the lexical pool therefore
+gives the same order as a second scoring pass with those IDs. Compare
+displayed ranks only between those identical pools. Moving to a smaller
+rank is a promotion, a larger one a demotion. Count unchanged ranks and
+absent targets separately. Full-pool results are descriptive only.
+
+* Use exact score equality and ascending bytewise IDs within ties. Report
+  the displayed one-based rank and the first and last rank in its score
+  group. An absent target misses with no rank or movement. A tie spans the
+  cutoff when scores at five and six match. Record whether the target was
+  admitted or excluded by ID within that group before truncating.
+* Report inclusion, displayed first, unique first, target sharing the
+  lead and strict top five out of 12. Shared lead includes a tied target
+  displayed first. Report displayed first among included targets as well.
+  A zero denominator is undefined. In the small pool top five equals
+  inclusion. Separate empty, singleton and competitive pools and identify
+  automatic singleton wins.
+* For controls report nonempty queries out of six regardless of sign,
+  total offered rows before display limits, leading scores and leader
+  counts. An empty pool has no leading score. No abstention threshold or
+  quality claim follows from offers. Keep these observations separate from
+  the festival experiments and do not tune on this run.
