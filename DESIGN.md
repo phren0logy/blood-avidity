@@ -1,7 +1,25 @@
 # Avidity design and implementation handoff
 
-**Status** · The lexical API and separate signed MaxSim scorer run independently
+**Status** · Lexical retrieval, signed MaxSim and candidate reranking run independently
 of Fibril and Affinity. See [evidence and open questions](CLAIMS.md).
+
+## Inference and reranking
+
+| Owner | Responsibility |
+| --- | --- |
+| Fibril | Authorize passages, retain source identities, recheck access and freshness, paginate and present results. |
+| Avidity | Retrieve lexical matches, select candidates within the authorized set, compute similarity and MaxSim, rerank, break ties and evaluate relevance. |
+| Affinity | Validate and load models, tokenize inputs, run inference, produce embeddings and validate numerical accuracy. Any hardware acceleration belongs here. |
+
+For example, Fibril can supply 25 authorized passages and display five.
+Avidity ranks the candidate pool before applying the display limit. It can
+score token vectors from Affinity or another compatible producer. Lexical
+search works without a model or an Affinity dependency.
+
+If we add a cross-encoder, Affinity will return a model score for each
+query–passage pair it receives. Avidity will decide which pairs to score,
+how to combine those scores with other signals and how to order the results.
+Cross-encoder inference and hybrid score fusion are future work.
 
 ## One call from the picker
 
