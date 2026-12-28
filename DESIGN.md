@@ -178,7 +178,7 @@ errors. Compare exact scans first. Keep model weights out of verification.
 
 ## Borrowed producer inputs
 
-The optional [joint adapter](lab/axes_tests.blood) takes views of Affinity's
+The optional [joint adapter](lab/interop/joint/axes_tests.blood) takes views of Affinity's
 matrix values, retained positions and identity strings. It translates the
 role enum and copies scalar metadata. Both embeddings stay live through
 `maxsim`. Validation still runs on each pair because callers can
@@ -267,3 +267,13 @@ facts in the unanswered controls. For example, the helmet passage identifies
 a diver without giving the museum's purchase price. A single distinct query
 term can never satisfy the gate, even repeated or matched exactly. This loss
 is independent of collection size. See [measured outcomes](CLAIMS.md#soft-weighting-and-abstention--observed).
+
+## Optional integration review
+
+The adapter now lives in its own [workspace](lab/interop/workspace.blood).
+Pinning both published packages there avoids copying source trees and keeps
+tokenizer dependencies out of the core library. This checks the pinned pair.
+Run root verification separately to exercise current local edits. The lab
+calls Affinity for ASCII splitting, retained positions and projection, then
+passes borrowed embeddings to the same public scorer. No production entry
+point or alternate tokenizer is needed.

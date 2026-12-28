@@ -1,0 +1,23 @@
+Package {
+    name: "joint"
+    version: "0.1.0"
+    caps: []
+    test_deps: [
+        Dep {
+            name: "avidity"
+            source: .Git {
+                url: "https://github.com/phren0logy/blood-avidity.git"
+                rev: "71e9a10689a0b51f15cf7eb77fc34c70de22c713"
+                path: "avidity"
+            }
+        }
+        Dep {
+            name: "affinity"
+            source: .Git {
+                url: "https://github.com/phren0logy/blood-affinity.git"
+                rev: "9e4fc3c3aacdeba76272b27bffbe24987372f942"
+                path: "affinity"
+            }
+        }
+    ]
+}

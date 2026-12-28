@@ -1,0 +1,33 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "affinity"
+      url: "https://github.com/phren0logy/blood-affinity.git"
+      version: "0.1.0"
+      commit: "9e4fc3c3aacdeba76272b27bffbe24987372f942"
+      hash: "blake3:d05191c0febc52659ea93d6b25b9c868cdcdd40b4905a28b9bc7284962d34d38"
+      path: "affinity"
+      deps: ["regex"]
+      test_only: true
+    }
+    LockedDep {
+      name: "avidity"
+      url: "https://github.com/phren0logy/blood-avidity.git"
+      version: "0.1.0"
+      commit: "71e9a10689a0b51f15cf7eb77fc34c70de22c713"
+      hash: "blake3:dd09bff38f2740f47f594a92a7a507af56b0054a3009a15c03548b1eb0d2b7b2"
+      path: "avidity"
+      test_only: true
+    }
+    LockedDep {
+      name: "regex"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.26"
+      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
+      hash: "blake3:dafa68882863000d06eb17bad561261bfc732f9e62593191d47f14a988cad823"
+      path: "pkg/regex"
+      test_only: true
+    }
+  ]
+}

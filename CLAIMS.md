@@ -99,7 +99,7 @@ passed frozen fetch, 40 uncached tests, eight VM seeds, lint, build and
 the kitchen session with replay. Scripted responses remain test-only.
 
 For already constructed embeddings, adapting two inputs and scoring should
-require no new heap storage or buffer copies. The [borrowed adapter](lab/axes_tests.blood)
+require no new heap storage or buffer copies. The [borrowed adapter](lab/interop/joint/axes_tests.blood)
 uses a private zero-budget wrapper around both operations. With Blood 0.0.26,
 20 uncached tests passed including both joint tests, also under explicit
 native execution. In a disposable negative control, materializing the query
@@ -108,12 +108,9 @@ std.slice.to_vec. Restoring borrowed inputs restored the passing run.
 This removes the original adapter payload copies. It excludes embedding
 construction and measures neither time nor peak memory.
 
-To repeat, create a disposable Blood workspace with avidity, workflow and a
-joint library containing the lab test. Give joint a workspace test dependency
-on avidity and a Git test dependency on affinity, path `affinity` at
-`https://github.com/phren0logy/blood-affinity.git`, revision
-`434e31ab02ee18b30a3c4ee562daa97b124803f1`. Run `blood pkg lock`,
-`blood pkg fetch --frozen` and the workflow. Dependency tests are excluded.
+The original disposable run pinned Affinity at
+`434e31ab02ee18b30a3c4ee562daa97b124803f1`. See the
+[current lab](README.md#optional-affinity-integration) for reproduction.
 At 3c39df1 the tested Git blobs are `99dd7bda3e94f307ff371e42f7215427dd3970c8`
 for the scorer and `f3de3c4ec2bf628da359c4a393ca02020019b911` for the lab.
 
@@ -214,3 +211,17 @@ contains 25 distinct source IDs and 50 distinct questions, two per source.
 Only structure was checked. No ranking method saw these inputs in this
 evaluation. Keep them out of tuning and review label validity before the
 first frozen encoder comparison. This public reserve is not confidential.
+
+## Locked optional lab · observed
+
+The [lab lock](lab/interop/package.lock) pins Avidity 71e9a10, Affinity
+9e4fc3c and transitive regex 5e39bf1 as test-only dependencies. On Blood
+0.0.26 the [three tests](lab/interop/joint/axes_tests.blood) passed with a
+frozen fetch in a clean clone. The root workflow passed 27 uncached tests
+without changing its manifest. Both checks returned zero lint findings.
+
+For the invented document x!y, the tokenizer retains positions 0, 1 and 3.
+Identity projection normalizes those synthetic rows to negative x. The two
+query axes therefore score −1 + 0. Explicitly restoring the omitted positive
+x row changes the score to 1 + 0. The scoring budget excludes tokenization,
+matrix construction and projection. No model weights or inference were used.

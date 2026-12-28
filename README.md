@@ -24,6 +24,23 @@ blood run workflow.main -- verify
 This checks the workspace, runs uncached tests and lints both packages.
 The library has no executable entry point. Tests use invented data.
 
+## Optional Affinity integration
+
+The [joint lab](lab/interop/joint/axes_tests.blood) checks two published
+revisions. Its [lock](lab/interop/package.lock) includes Affinity and regex
+only as test dependencies. Root verification stays independent.
+
+```sh
+cd lab/interop
+blood pkg fetch --frozen
+blood check
+BLOOD_NO_VERDICT_CACHE=1 blood test
+blood lint
+```
+
+When changing either [pin](lab/interop/joint/package.blood), regenerate the
+lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
+
 ## License
 
 [MIT](LICENSE) © 2026 Andrew Nanton. The bundled Blood skill has its
