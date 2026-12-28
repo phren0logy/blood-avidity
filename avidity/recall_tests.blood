@@ -1,0 +1,16 @@
+namespace avidity
+
+test "garden lexical source ranks at five" {
+    let corpus = garden()
+    let ranks: Vec<u64> = []
+    for item in judgments() {
+        let hits = lexical(item.question, 5, corpus)?
+        let rank: u64 = 0
+        for i in 0..hits.len() {
+            if hits[i].id == item.source { rank = i + 1 }
+        }
+        ranks.push(rank)
+    }
+    // Observed ranks for the frozen judgments. Zero means outside the top five.
+    assert ranks == [0, 0, 2, 0, 4, 1, 1, 0, 0, 1]
+}

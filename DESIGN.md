@@ -141,7 +141,7 @@ Rows may win repeatedly. Widen f32 components before multiplying and sum
 left to right in f64. The exhaustive scan costs query rows × document rows
 × width and stores no similarity matrix. Scores remain separate from lexical hits.
 
-`maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError }`
+`maxsim(query: TokenView, document: TokenView) -> f64 fails { VectorError }`
 borrows two inputs. Affinity supplies checked matrices and metadata. Avidity
 validates its independent inputs before scoring.
 
@@ -181,6 +181,25 @@ errors. Compare exact scans first. Keep model weights out of verification.
 The optional [joint adapter](lab/axes_tests.blood) takes views of Affinity's
 matrix values, retained positions and identity strings. It translates the
 role enum and copies scalar metadata. Both embeddings stay live through
-`maxsim_view`. Owned Tokens use the same validation and arithmetic through
-`Tokens.as_view`. Validation still runs on each pair because callers can
+`maxsim`. Validation still runs on each pair because callers can
 also build views independently. See [the budget experiment](CLAIMS.md).
+
+### Pre-release review
+
+The joint adapter is the only consumer of Affinity embeddings here. It can
+lend all variable-length data. Only negative tests need to own and mutate
+raw values, so that storage lives in a private test fixture. One public
+`maxsim` accepts two TokenView values. This removes the redundant owned
+input and second entry point. The laboratory caller changed with the scorer.
+Fibril uses only lexical search and needs no pin change for this review.
+
+## Judged pilot
+
+[Ten garden questions](avidity/garden_tests.blood) each have one relevant
+source and one passage per source. Their author did not see the results.
+[The regression](avidity/recall_tests.blood) records the original ranks
+before tuning. For example, a question about warming the glasshouse misses
+the greenhouse heater passage at five. The only shared term is “the”.
+The answer to the soil delivery question ranks fourth even though its only
+match is also “the”. Bytewise ID order decides that tie. Treat this pilot
+as development data. Reserve separate unseen judgments for the adoption gate.

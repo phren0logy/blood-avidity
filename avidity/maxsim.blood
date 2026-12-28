@@ -3,18 +3,6 @@ namespace avidity
 @derive(Copy, Eq)
 pub enum Role { Query, Document }
 
-/// Independent consumer input. The producer owns the meaning of space_id.
-pub struct Tokens {
-    pub role: Role
-    pub rows: u64
-    pub width: u64
-    pub values: Vec<f32>
-    pub positions: Vec<u64>
-    pub truncated: bool
-    pub model_revision: str
-    pub space_id: str
-}
-
 @derive(Copy, Eq)
 pub enum VectorError {
     WrongRole, InvalidShape, InvalidPositions, MissingIdentity,
@@ -40,13 +28,8 @@ priv fn validate(t: TokenView, role: Role) fails { VectorError } {
     }
 }
 
-/// Sum each query row's best signed dot product. Both inputs are borrowed.
-pub fn maxsim(query: Tokens, document: Tokens) -> f64 fails { VectorError } {
-    maxsim_view(query.as_view(), document.as_view())?
-}
-
 /// Validate and score borrowed producer storage without materializing vectors.
-pub fn maxsim_view(query: TokenView, document: TokenView) -> f64 fails { VectorError } {
+pub fn maxsim(query: TokenView, document: TokenView) -> f64 fails { VectorError } {
     validate(query, .Query)?
     validate(document, .Document)?
     if query.space_id != document.space_id { fail .IncompatibleSpace }
@@ -78,12 +61,4 @@ pub struct TokenView {
     pub truncated: bool
     pub model_revision: view str
     pub space_id: view str
-}
-
-pub fn Tokens.as_view(t: Tokens) -> TokenView from { t } {
-    TokenView {
-        role: t.role, rows: t.rows, width: t.width,
-        values: t.values.view_of(), positions: t.positions.view_of(),
-        truncated: t.truncated, model_revision: t.model_revision, space_id: t.space_id
-    }
 }

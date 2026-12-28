@@ -78,10 +78,10 @@ and space. At width two this is 45 logical bytes for the axes query and
 45 or 29 for a document, giving 90 or 74 per pair if adapted once each.
 This counts payload, excluding headers, allocator capacity and any sharing
 of string storage. It is neither measured peak memory nor a timing result.
-The original fixture copies borrowed slices into owned Tokens and repeats validation.
-Scoring borrows Tokens, so callers can reuse the adapted query within one
+The original fixture copied borrowed slices into owned Tokens and repeats validation.
+That version borrowed Tokens, so callers could reuse the adapted query within one
 request. Borrowing slices directly could avoid the vector copies but would
-require a coordinated interface decision. No interface change is proposed.
+require a coordinated interface decision. The next checkpoint implemented it.
 
 ### Fibril consumer handoff · reported observation
 
@@ -114,5 +114,23 @@ on avidity and a Git test dependency on affinity, path `affinity` at
 `https://github.com/phren0logy/blood-affinity.git`, revision
 `434e31ab02ee18b30a3c4ee562daa97b124803f1`. Run `blood pkg lock`,
 `blood pkg fetch --frozen` and the workflow. Dependency tests are excluded.
-The tested Git blobs are `99dd7bda3e94f307ff371e42f7215427dd3970c8`
+At 3c39df1 the tested Git blobs are `99dd7bda3e94f307ff371e42f7215427dd3970c8`
 for the scorer and `f3de3c4ec2bf628da359c4a393ca02020019b911` for the lab.
+
+## Pre-release review and lexical pilot · observed
+
+Blood 0.0.26, lexical implementation unchanged from d8de9ee. The independent
+author supplied invented questions and labels by hand before scoring.
+[Judgments](avidity/garden_tests.blood) were frozen as Git blob
+`7ae21a48b0b1df8dd475d9ffd770e9e8445d7e50`. With one passage per source
+and one relevant source per question, recall at k is the fraction of questions
+whose labeled source appeared within k. [The ten observed ranks](avidity/recall_tests.blood)
+at limit five were miss, miss, 2, miss, 4, 1, 1, miss, miss, 1.
+Recall at one was 3/10 and recall at five was 5/10. The ranks are regression
+observations, independent of the relevance labels. Ties and common words
+matter on this tiny collection. No model comparison or generalization claim.
+
+After removing the owned API, 19 workspace tests and 21 joint tests passed
+uncached. The borrowed lab still enforces both zero budgets against the
+same pinned Affinity producer. Only tests and the lab called the removed
+interfaces. The standalone workflow remains independent of the joint run.

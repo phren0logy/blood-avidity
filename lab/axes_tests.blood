@@ -20,7 +20,7 @@ priv fn borrowed(e: affinity.Embedding) -> avidity.TokenView from { e } {
 
 @budget(max_heap_allocs: 0, max_buffer_copies: 0)
 priv fn score(q: affinity.Embedding, d: affinity.Embedding) -> f64 fails { avidity.VectorError } {
-    avidity.maxsim_view(borrowed(q), borrowed(d))?
+    avidity.maxsim(borrowed(q), borrowed(d))?
 }
 
 test "checked Affinity embeddings score in Avidity and reject a different space" {

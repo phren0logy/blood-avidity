@@ -83,3 +83,19 @@ source, skill files and applicable dependency locks.
 - Compare `blood bench` and `blood profile` runs on the same machine with
   matched workloads and compiler versions. Report cumulative allocation,
   peak process memory and retained data separately when measured.
+
+## Pre-release design review
+
+Review the design at each milestone, before changing a public API or stored
+format, and when a second caller exposes an awkward abstraction. Read actual
+call sites. Keep one owner per responsibility, independent concerns separately
+usable and the public surface as small as the current workflows allow.
+
+Rewrite or delete weak designs now. Make breaking changes freely. Remove
+obsolete paths in the same change. No backward compatibility, legacy readers,
+deprecated aliases, dual formats or migrations. Recreate disposable stores
+and fixtures after format changes. Never reset live user data.
+
+Coordinate breaking changes with consumers. Update callers, tests, docs and
+pins together, then verify the new contract end to end. At handoff, note
+what was simplified or why the current design still earns its place.
