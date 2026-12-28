@@ -214,7 +214,7 @@ first frozen encoder comparison. This public reserve is not confidential.
 
 ## Locked optional lab · observed
 
-The [lab lock](lab/interop/package.lock) pins Avidity 71e9a10, Affinity
+At f2e3418 the lab pinned Avidity 71e9a10, Affinity
 9e4fc3c and transitive regex 5e39bf1 as test-only dependencies. On Blood
 0.0.26 the [three tests](lab/interop/joint/axes_tests.blood) passed with a
 frozen fetch in a clean clone. The root workflow passed 27 uncached tests
@@ -272,3 +272,13 @@ and zero tracked bytes at exit for both. The repeated topics, fixed lengths
 and match density limit generalization. Blood warned about Clang 23.1.5
 optimized loop vectorization. Treat timings as provisional pending reruns
 with an unaffected compiler. These measurements exclude Fibril and I/O.
+
+## Position ownership and pin refresh · observed
+
+The [lab](lab/interop/joint/axes_tests.blood) consumes each tokenizer position
+vector after checking it. No second owner needs those buffers. The updated
+[lock](lab/interop/package.lock) pairs Avidity a85528d with Affinity 9e4fc3c.
+The clean clone passed frozen fetch and all three joint tests under both
+native and VM execution, including the −1 masked and +1 unmasked scores.
+The scorer still validates public TokenView inputs because they can be
+constructed independently of Affinity. The budget starts after projection.

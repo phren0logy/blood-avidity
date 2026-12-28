@@ -79,13 +79,13 @@ test "a masked punctuation row cannot win MaxSim after projection" {
     assert d.positions == [0, 1, 3]
     let identity = affinity.Matrix.from_vec(2, 2, [1.0, 0.0, 0.0, 1.0], 16)?
     let query = affinity.project(identity, identity, affinity.Metadata {
-        role: .Query, positions: q.positions.clone(), truncated: q.truncated,
+        role: .Query, positions: move q.positions, truncated: q.truncated,
         model_revision: "toy-1", space_id: "axes-v1"
     }, 32)?
     // Only the excluded exclamation mark points along the positive x axis.
     let hidden = affinity.Matrix.from_vec(4, 2, [-2.0, 0.0, -1.0, 0.0, 3.0, 0.0, -4.0, 0.0], 32)?
     let doc = affinity.project(hidden, identity, affinity.Metadata {
-        role: .Document, positions: d.positions.clone(), truncated: d.truncated,
+        role: .Document, positions: move d.positions, truncated: d.truncated,
         model_revision: "toy-1", space_id: "axes-v1"
     }, 40)?
     assert score(query, doc)? == -1.0
