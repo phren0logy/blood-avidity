@@ -1,9 +1,6 @@
 namespace avidity
 
-// Test-only reranking. v1 validates IDs and supplies every positive match.
-priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputError } {
-    let hits = lexical(query, std.u64.MAX, corpus)?
-    if hits.is_empty() { return [] }
+priv fn frequency_scores(query: str, corpus: [Passage]) -> Map<str, u64> {
     let df = frequencies(query, corpus)
     let scores: Map<str, u64> = Map.new()
     for p in corpus {
@@ -14,6 +11,32 @@ priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputEr
         }
         if score > 0 { scores.insert(p.id.clone(), score) }
     }
+    move scores
+}
+
+priv fn alternatives(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputError } {
+    let hits = lexical(query, std.u64.MAX, corpus)?
+    if hits.len() < 3 { return move hits }
+    let scores = frequency_scores(query, corpus)
+    let pinned = hits[0].id.clone()
+    hits.sort_by { a, b =>
+        if a.id == b.id { .Equal }
+        else if a.id == pinned { .Less }
+        else if b.id == pinned { .Greater }
+        else if a.score != b.score { b.score.cmp(a.score) }
+        else {
+            let left = scores.get(a.id) ?? 0
+            let right = scores.get(b.id) ?? 0
+            if precedes(left, a.id, right, b.id) { .Less } else { .Greater }
+        }
+    }
+    move hits
+}
+
+priv fn weighted_hits(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputError } {
+    let hits = lexical(query, std.u64.MAX, corpus)?
+    if hits.is_empty() { return [] }
+    let scores = frequency_scores(query, corpus)
     for i in 0..hits.len() {
         let score = scores.get(hits[i].id) ?? 0
         assert score >= hits[i].score

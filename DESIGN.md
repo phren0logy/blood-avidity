@@ -349,3 +349,24 @@ leaders. Q46 moves the lockers note from sixth to seventh. Q35 still has
 no lexical overlap with the accessible transport note. A greater numerical
 gap is insufficient evidence that a passage contains an answer. Fibril
 reports that its cbeadd4 picker can expand the v1 tie through seventh place.
+
+## Reorder only tied alternatives
+
+Before running the [lab comparison](lab/festival-alternatives.csv) we fixed
+the following rule. Rank every authorized match with v1 and keep the first
+hit in place. Within each remaining equal-score group, sort by descending
+sum of N − df + 1 over distinct matching terms, then ascending bytewise ID.
+Keep the original lexical scores. Apply the display limit last, after
+ordering the entire group, including candidates beyond the cutoff.
+
+The two frequency experiments share the same [score calculation](avidity/weight_tests.blood).
+Only their use of that score differs. The [checks](avidity/alternatives_tests.blood)
+require an identical winner, the same ID-to-score mapping and the same
+lexical score at every rank. This preserves every visible tie. It cannot
+fix an incorrect first choice or make a false offer disappear.
+
+Keep the experiment out of production. [Fibril's response validator](https://github.com/phren0logy/blood-fibril/blob/cbeadd4e3f215484e74b55b1a596ae0866210d2c/fibril/search.blood)
+requires ascending IDs within lexical ties. A tied order such as a, c, d,
+b, e would be rejected. Adopting a different order would require a joint
+contract and validation review. The six newly retrieved sources were all
+already reachable by expanding a cutoff tie in v1.

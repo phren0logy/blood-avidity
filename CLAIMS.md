@@ -373,7 +373,8 @@ remain unscored. No encoder participated.
 Use [blind.blood](lab/blind.blood) as main.blood, lib.blood from the revision
 being checked, the two fixture functions from reserve_tests.blood and
 reduced_query from [function_words_tests.blood](avidity/function_words_tests.blood).
-Include weighted_hits from weight_tests.blood and frequencies from
+Include frequency_scores, alternatives and weighted_hits from
+weight_tests.blood and frequencies from
 comparison_tests.blood. For 318088a also include its private terms helper.
 At 71e9a10 lib.blood already defines it. Run `blood run avidity.main` for
 the complete ranking, then append `-- grade` and `-- filter` for the two CSV
@@ -416,3 +417,34 @@ scores and order remain unchanged before and after each broad call. A
 singleton scores one and empty scope returns no hits. This tests supplied
 values only. Authorization remains with Fibril. The separate repair holdout
 was not ranked. No production scoring, dependency or interface changed.
+
+## Pinned first hit and reordered alternatives · observed
+
+Using Blood 0.0.26 and the same festival data, both 71e9a10 and 318088a
+scorers reproduced the [alternative ranks](lab/festival-alternatives.csv)
+byte for byte. In the lab reproduction above, include the helpers through
+weighted_hits in [weight_tests.blood](avidity/weight_tests.blood) and run
+`blood run avidity.main -- alternatives`. The [test suite](avidity/alternatives_tests.blood)
+checks each original score and candidate, including 50 answerable questions
+and all nine previously seen unanswered controls.
+
+| Measure | v1 | Tied alternatives |
+| --- | ---: | ---: |
+| Correct first | 12/50 | 12/50 |
+| Correct within five | 23/50 | 28/50 |
+| Shared lead | 27/50 | 27/50 |
+| Tie spanning ranks five and six | 43/50 | 43/50 |
+| Labeled source included on cutoff tie | 4/50 | 9/50 |
+| Labeled source excluded on cutoff tie | 15/50 | 10/50 |
+| Unanswered questions with an offer | 9/9 | 9/9 |
+
+Q20 (8→4), Q21 (6→4), Q33 (14→4), Q34 (7→5), Q39 (21→5) and Q49 (7→4)
+entered the top five. Q1 (5→6) dropped out. Q46 moved from sixth to seventh,
+still tied for first. All six absent sources stayed absent. This ten-point
+gain is on development data and does not establish generalization. No
+repair holdout scoring or production change occurred.
+
+In the scope test, adding a fifth passage makes brass rarer than red. The
+leading red hit stays pinned and two brass hits overtake a red alternative.
+Excluding the fifth passage restores ID order, even after its text changes.
+Singleton, two-passage and empty cases also retain the v1 result.
