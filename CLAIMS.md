@@ -448,3 +448,52 @@ In the scope test, adding a fifth passage makes brass rarer than red. The
 leading red hit stays pinned and two brass hits overtake a red alternative.
 Excluding the fifth passage restores ID order, even after its text changes.
 Singleton, two-passage and empty cases also retain the v1 result.
+
+## Expansion cost and ID sensitivity · observed
+
+Blood 0.0.26 over 7d6e829. The [per-question replay](lab/expansion.csv)
+uses actual lexical requests with one hidden lookahead. In CLI mode the
+[caller](https://github.com/phren0logy/blood-fibril/blob/c571cf33e897e97628d0ea217efdc7a70a2f0666/fibril/picker.blood)
+uses p1..p25 and starts at ten. With fixed authorized inputs, 37/50 labeled
+sources appeared immediately, 43 by twenty and 44 after exhaustion. The
+following counts include all candidates newly shown through the first page
+containing the label. Earlier rows rendered again are counted separately.
+
+| Question | Rank | More calls | New rows | Repeated rows | Same score as rank 10 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Q5 | 23 | 2 | 13 | 30 | No |
+| Q12 | 17 | 1 | 7 | 10 | Yes |
+| Q15 | 16 | 1 | 7 | 10 | Yes |
+| Q22 | 16 | 1 | 10 | 10 | No |
+| Q25 | 15 | 1 | 10 | 10 | No |
+| Q39 | 15 | 1 | 10 | 10 | Yes |
+| Q44 | 13 | 1 | 9 | 10 | Yes |
+
+The seven recoveries cost 66 additional candidates plus 90 repeated rows.
+Every expansion in this replay followed a tie notice. Three recovered
+sources scored below the initial cutoff despite that notice. Q8 wristband
+identification, Q11 electrical hookup, Q13 water refill, Q14 desalination,
+Q35 accessible transport and Q43 pet rules had zero overlap with their
+relevant sources. Exhausting those six cost another 18 new and 50 repeated
+rows. Including unsuccessful searches, each recovery averaged 12 new
+candidates and 20 repeated rows. Fibril independently reported the Q5 CLI
+sequence of 10, 20 and 23 visible rows. These costs describe that revision.
+
+With the original R01..R25 IDs and a five-result start, 23 were visible
+immediately. Fifteen same-score and six lower-score recoveries cost 234 new
+and 180 repeated rows. With local IDs and the same five-result start,
+32 were visible immediately. The [25 cyclic shifts](lab/rotations.csv)
+assign p((index + shift) mod 25 + 1) at fixed zero-based index.
+
+| Cutoff | Strict correct count across shifts | Including every tied candidate |
+| --- | ---: | ---: |
+| 1 | 9–16 | 19 |
+| 5 | 22–32 | 38 |
+| 10 | 31–38 | 41 |
+
+All counts are out of 50. These are 25 rotations, not all permutations.
+The [tests](avidity/expansion_tests.blood) split shifts into five groups
+after a single VM test exceeded its step budget. To reproduce both CSVs,
+use a disposable Blood binary named avidity with lib.blood, the two
+festival fixture functions, the expansion tests and lab/expansion.blood
+as main.blood. Run `blood run avidity.main` and repeat with `-- rotate`.

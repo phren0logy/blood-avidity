@@ -370,3 +370,20 @@ requires ascending IDs within lexical ties. A tied order such as a, c, d,
 b, e would be rejected. Adopting a different order would require a joint
 contract and validation review. The six newly retrieved sources were all
 already reachable by expanding a cutoff tie in v1.
+
+## What expansion can recover
+
+The [expansion replay](lab/expansion.blood) models Fibril c571cf3 with an
+unchanged authorized scope. Each source supplies one passage in fixture
+order. Fibril assigns p1 through p25, displays ten matches, hides the
+eleventh for its notice and adds ten to the limit on each more request.
+This revision redraws earlier results. The model stops when the labeled
+source appears or no candidates remain. It measures the rows exposed,
+not what someone actually reads. Fibril owns the display and revalidation.
+
+The [ID sensitivity check](lab/rotations.csv) keeps all text, judgments and
+source order fixed. It changes only which local ID denotes each passage.
+Bytewise sorting makes p10 precede p2. This changes strict recall without
+changing the evidence available. Compare strict results alongside coverage
+after including the entire cutoff tie. Keep v1 and avoid inferring relevance
+from order among equal scores.
