@@ -5,10 +5,51 @@ Avidity is an experimental passage ranking library written in
 [Fibril](https://github.com/phren0logy/blood-fibril), a local tag catalogue
 and search picker.
 
-Avidity ranks caller-supplied passages with a deterministic, model-free
-[lexical search](avidity/lib.blood). A separate [MaxSim scorer](avidity/maxsim.blood)
-accepts synthetic or caller-supplied token vectors. See the [design](DESIGN.md)
-and [verification evidence](CLAIMS.md).
+Avidity can search text without a model and rerank candidates using
+caller-supplied token vectors. Fibril decides which passages the user may
+read and displays the results. Avidity ranks only those passages.
+[Affinity](https://github.com/phren0logy/blood-affinity) can load a model
+and supply vectors for the optional reranking step.
+
+## What works today
+
+- [`lexical`](avidity/lib.blood) counts distinct query terms present in
+  each passage. It returns positive matches in descending score order,
+  breaking ties by ascending bytewise ID. Repeating a word adds no points.
+- [`maxsim` and `rerank`](avidity/maxsim.blood) score one document or a
+  bounded pool. For each query token, MaxSim finds its best document token
+  match and sums those scores. Negative matches count.
+- The [integration tests](lab/interop/joint/axes_tests.blood) exercise
+  Affinity tokenization and projection with invented vectors. They verify
+  the winning document and rejection of incompatible embeddings. The
+  [trial evaluator](lab/interop/joint/trial_tests.blood) separately checks
+  whether retrieval found the target and whether reranking moved it up.
+
+## What the experiments showed
+
+On [50 invented festival questions](lab/festival.csv) over 25 passages,
+lexical search placed the labeled passage first **12 times** and in the
+first five **23 times** using the original IDs. Of the 27 misses at five,
+15 tied at the cutoff but lost on ID order, six scored lower and six
+shared no terms with the query.
+
+Changing only the IDs in [25 rotations](lab/rotations.csv) moved the
+top-five count between 22 and 32. Including every passage tied at fifth
+covered 38 questions in every rotation, sometimes requiring more than
+five results. On [nine separate unanswered questions](avidity/recall_tests.blood),
+lexical search offered matches for all nine. A match alone is weak
+evidence that a passage answers the question.
+
+**Reranking can only recover passages in its candidate pool.** Even
+keeping every positive lexical match left six festival targets out.
+The next [model trial](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
+will compare ordering within the same pool of up to five candidates and separately
+measure a full-pool ranking. The 12 repair questions and six controls
+remain unscored pending independent model checks and a joint revision
+freeze. No real-model relevance gain has been established.
+
+See the [design](DESIGN.md) and [verification evidence](CLAIMS.md) for
+the scoring contracts, performance measurements and rejected experiments.
 
 See [How the phren0logy Blood projects fit together](docs/blood-ecosystem.md)
 for independent uses and planned integrations.
@@ -55,16 +96,12 @@ cd lab/interop
 blood pkg fetch && git diff --exit-code HEAD -- package.lock && blood pkg fetch --frozen
 blood check
 BLOOD_NO_VERDICT_CACHE=1 blood test
+BLOOD_NO_VERDICT_CACHE=1 blood test --engine vm
 blood lint
 ```
 
 When changing either [pin](lab/interop/joint/package.blood), regenerate the
 lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
-
-## License
-
-[MIT](LICENSE) © 2026 Andrew Nanton. The bundled Blood skill has its
-[own MIT notice](.agents/skills/blood/LICENSE).
 
 ## Replay the lexical experiments
 
@@ -95,6 +132,10 @@ blood run avidity.main -- alternatives > festival-alternatives.csv
 blood run avidity.main -- expand > expansion.csv
 blood run avidity.main -- rotate > rotations.csv
 for file in festival.txt *.csv; do cmp "$file" "$root/lab/$file"; done
-
 )
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Andrew Nanton. The bundled Blood skill has its
+[own MIT notice](.agents/skills/blood/LICENSE).
