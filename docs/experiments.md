@@ -10,9 +10,11 @@ reproduces the festival reports. Both use invented examples.
 development questions. The [planned trial](../DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
 has 12 answerable questions and six unanswered controls. It has no CLI.
 The [upstream scoring check](../CLAIMS.md#independent-final-row-scoring--observed)
-covers one pair of final matrices. Model parity requires Affinity's
-separate layer and CPU comparison.
-Both projects must freeze revisions, assets and settings before scoring.
+covers one pair of final matrices. Affinity separately compared the CPU
+layers and final rows for that pair. Before scoring, both projects must
+freeze the tested revisions, assets and settings and obtain authorization
+for the evaluation. The development package pins alone do not establish
+which encoder revision was compared.
 
 ## Check scoring and selection without a model
 

@@ -513,7 +513,7 @@ absent targets separately. Full-pool results are descriptive only.
    Require twelve notes, unique matching question IDs and known targets.
    Development has three answers. Evaluation requires twelve answers and six
    explicit controls and has no CLI entry point. Only invented inputs exercise
-   that rule while upstream parity remains open.
+   that rule while the evaluation stays sealed.
    The development archive checks a required source digest before replay.
    It frames each ID and text as decimal UTF-8 byte length, colon and bytes.
    After `notes N` and LF come N pairs in source order, then `questions M`
@@ -525,7 +525,8 @@ absent targets separately. Full-pool results are descriptive only.
    upstream runtime comparison for query `a!` and document `a!1`. Record
    runtime and backend provenance, token IDs, masks, retained positions,
    F32 checkpoints after layers 1, 2, 6 and 12, and final rows. Confirm
-   tokenizer and model revisions together. Freeze the pair of code revisions
+   tokenizer and model revisions together. The [one-pair check](CLAIMS.md#independent-final-row-scoring--observed)
+   covers only those inputs and that backend. Freeze the pair of code revisions
    and archive label-free rankings before grading the repair reserve.
 3. **Decide whether optional reranking helps.** Compare the same authorized
    pools under the protocol above. Fibril owns the request, cancellation,

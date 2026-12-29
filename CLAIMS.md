@@ -568,8 +568,9 @@ the recorded examples only. The replay never loads the repair fixture.
 
 The [protocol](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
 uses repair blob `9511a7a996a9bba9efd16a212852a86a167be49b`.
-Independent model parity and a joint revision freeze remain open. No
-repair rankings or measured model quality are claimed.
+The [one-pair comparison](#independent-final-row-scoring--observed) does
+not authorize the trial. A joint revision freeze is still open. No repair
+rankings or measured model quality are claimed.
 
 ## Invented trial evaluator · observed
 
@@ -1156,3 +1157,13 @@ This checks scoring on one supplied pair. Avidity did not run an encoder
 or inspect intermediate tensors. Affinity's layer and CPU comparison was
 pending at this checkpoint. This result establishes neither full model
 parity nor relevance. The repair evaluation remains sealed.
+
+**Subsequent CPU comparison.** [Affinity 7dcfbbc](https://github.com/phren0logy/blood-affinity/blob/7dcfbbc751bf34ee559113d6d2376a0fa2644225/CLAIMS.md#sampled--upstream-f32-replay)
+reported two identical upstream captures and agreement on all ten tensors
+for the same pair. The comparison covered each role after layers 1, 2, 6
+and 12 and at the final output. The absolute tolerance per component was
+`1e-5 + 1e-4 × abs(reference)`. The largest reported final-row error was
+8.941e-8. This is a tensor comparison. The zero score difference above
+compares two scoring methods on the same upstream rows. No score difference
+between the two encoders was measured here. The result does not extend to
+other inputs, backends or the older [development pins](lab/interop/joint/package.blood).

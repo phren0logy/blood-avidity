@@ -120,8 +120,9 @@ count between 22 and 32.
 
 Use the [experiment guide](docs/experiments.md) to replay development
 results and test grader refusals. The [repair trial](CLAIMS.md#first-model-trial--open)
-stays sealed. Its 12 answerable questions and six unanswered controls await
-independent upstream model validation and a joint revision freeze.
+stays sealed. The [upstream comparison](CLAIMS.md#independent-final-row-scoring--observed)
+covers one input pair. The 12 answerable questions and six controls still
+require a joint revision freeze and separate authorization to run.
 
 ## License
 
