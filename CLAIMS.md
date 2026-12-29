@@ -58,7 +58,38 @@ scored −0.5. Changing the space failed even with equal revisions.
 
 Open gaps include model parity, real workload costs,
 arbitrary-input proofs and longer generated campaigns.
-No state machine is introduced. Blood Oath was unavailable on PATH.
+No state machine is introduced. See the [Blood Oath check](#blood-oath-074).
+
+### Blood Oath 0.7.4
+
+**Inconclusive.** At Avidity `a9da622` on beefmarchy, Codex checked the
+actual library with Blood Oath 0.7.4 (embedded Blood 0.0.26, image
+`ab760444`, BIR 32). The normal workflow uses Blood 0.0.26 `9278c48e`.
+The verifier is a separate development tool. Consumers need only Blood.
+
+From the repository root, run each check separately. The verification
+copy omitted `avidity/repair_reserve_tests.blood` and kept the library
+sources byte-identical.
+
+```sh
+blood-oath --version
+blood-oath prove avidity next_word --safety
+blood-oath prove avidity lexical --safety
+blood-oath prove avidity score_rows --safety
+blood-oath prove avidity rerank --safety
+```
+
+All four reported `UNKNOWN` (exit 2). Inspect the verdict and open
+operations because invocation errors can also exit 2. The
+[scanner](avidity/lib.blood) needs UTF-8 boundaries at both slices.
+The [scorer](avidity/maxsim.blood) needs the validated matrix dimensions
+to justify both indexed reads. Container operations and calls remain
+open in the public entry points. Local safety checks alone cannot
+establish distinct-term counts, floating-point accuracy or tie order.
+
+There is no standalone scalar contract in the library with a complete
+proof here. No certificate was available to replay or to challenge with
+a failing control. Keep validation and executable regressions in place.
 
 ### Independent arithmetic and copy bound
 
