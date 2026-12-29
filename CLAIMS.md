@@ -629,6 +629,38 @@ point recall gain on at least 50 held-out paraphrases with no additional
 disclosure or lifecycle errors. This set is spent. Do not repeat the trial
 or tune on these results. Only aggregate observations are published.
 
+## Paired top five and source freeze · observed
+
+On changes over d98a2f3 with Blood 0.0.26 (#9278c48e), the
+[grader](lab/interop/joint/freeze.blood) checks the expected source header
+separately from the archive and key digests. Before this change a revised
+note and a complete regenerated archive with a new order digest passed
+together. The [regression](lab/interop/joint/freeze_tests.blood) now
+requires refusal, also rejects a missing note and a changed answer/control
+split, and verifies an unchanged retry. This assumes a trusted source pin
+fixed before scoring. It cannot establish authorization or model provenance.
+
+The [paired count](lab/interop/joint/trial.blood) catches a gain and loss
+that cancel in a five-question example. A second arithmetic check repeats
+invented prompts over eight notes for 50 answerable rows and two controls.
+Of 50 targets, 20 appeared in both top-five lists. Moving from lexical
+to full MaxSim, 10 entered, five left and 15 missed both lists. Within the lexical pool
+25 ranks were unchanged and 25 targets were absent. The apparent ten-point
+gain comes from synthetic scores tied across fifth place for all 50 targets.
+Lexical ties spanned that boundary for 35 targets. Repetition and ID order
+make this unsuitable as evidence of relevance or adoption.
+
+The [Fibril caller](https://github.com/phren0logy/blood-fibril/blob/ad04e857322621ade1461cb8ee7dce70b4cf89a6/fibril/semantic.blood)
+limits a model request to one through eight granted passages and 4,096
+framed UTF-8 bytes. Fibril reports six rows per page. The 12-note repair
+scope exceeds that passage limit. The lab measures ranking positions only.
+It did not run the picker, count actual refusals or establish delivered
+recall. The [adoption criterion](DESIGN.md#next-measurements) remains open.
+
+Frozen offline fetch preserved the lock. Native and VM each passed 28 lab
+tests. The [native process drill](lab/grade_tests.blood) checked both new
+summary lines after eight refusals. No model or repair data was used.
+
 ## Invented trial evaluator · observed
 
 Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The

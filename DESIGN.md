@@ -194,6 +194,21 @@ The proposed semantic adoption gate is a ten percentage point recall gain on
 at least 50 held-out paraphrases with no additional disclosure or lifecycle
 errors. Compare exact scans first. Keep model weights out of verification.
 
+For a future comparison, freeze the eligible notes and questions before
+ranking. Compare each answerable question's displayed top five under lexical
+search and a full MaxSim scan of that same scope. Count both hits, gains,
+losses and both misses. The recall change in percentage points is
+`100 × (gains − losses) / answerable questions`. At 50 questions that
+requires at least five more gains than losses. Report target ties across
+fifth place on both sides. A rerank of five existing hits alone cannot
+increase top-five recall. Keep that movement analysis separate.
+
+For a picker study, record all requests and refusals before grading. Report
+delivered recall over all answerable requests, counting refused requests
+as undelivered, and paired recall on accepted scopes separately. Break out
+unanswered controls and refusal reasons. A lab ranking cannot determine
+eligibility, grant status or delivery. See the [eight-note check](CLAIMS.md#paired-top-five-and-source-freeze--observed).
+
 ## Borrowed producer inputs
 
 The optional [joint adapter](lab/interop/joint/axes.blood) takes views of Affinity's
@@ -509,9 +524,11 @@ absent targets separately. Full-pool results are descriptive only.
    custody. The custodian keeps the evaluation key and its digest private
    until orders are frozen. An early digest could confirm guesses about
    the labels. The public development key is separate.
-   Require twelve notes, unique matching question IDs and known targets.
-   Development has three answers. Evaluation requires twelve answers and six
-   explicit controls and has no public CLI entry point. The custodian verifies
+   Bind the exact ordered notes, unique question IDs and text, answer count
+   and control count independently of the orders. Require known targets.
+   Development has twelve notes and three answers. The completed repair
+   trial had twelve notes, twelve answers and six controls. Only development
+   grading has a public CLI entry point. The custodian verifies
    the complete ranking archive independently before grading it.
    The development archive checks a required source digest before replay.
    It frames each ID and text as decimal UTF-8 byte length, colon and bytes.

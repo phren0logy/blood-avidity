@@ -83,10 +83,21 @@ the top five. Otherwise the field is `-`, including for controls.
 For `full`, this describes top-five placement among all twelve documents.
 Summary counts for empty, singleton and competitive pools exclude controls.
 
+The synthetic report includes `paired_five both=2 gained=1 lost=0 neither=0`.
+Read each pair from lexical to full MaxSim over the same eligible notes.
+Q2 contributes a gain despite having no lexical hits. It cannot contribute
+a promotion within the lexical pool. The line
+`target_tied_across_five lexical=0 full=2` counts only targets in a tie
+spanning fifth and sixth, including those displayed outside the first five.
+Controls contribute to neither line. These are positions, independent of
+how many rows a caller displays.
+
 Three checks protect different inputs.
 
 - The [source header](../lab/interop/joint/archive.blood) binds ordered note
-  IDs and bytes plus question IDs and text. It excludes judgments.
+  IDs and bytes plus question IDs and text. It excludes judgments. Freeze
+  that header independently before ranking. The grader checks it even
+  when the submitted archive has a newly verified digest.
 - The grader checks the entire archive against the supplied digest before
   reading the key. A custodian must record this digest independently of the
   submission. Never derive it from the file being graded.

@@ -47,7 +47,7 @@ priv struct Ranking {
 priv enum TrialError { Incomplete, Truncated, UnknownTarget, FreezeMismatch, InvalidArchive, InvalidQuestion }
 
 priv fn rank_pools(docs: [avidity.Passage], vectors: [affinity.Embedding], id: str, text: str, query: affinity.Embedding) -> Ranking fails { avidity.InputError, avidity.VectorError, TrialError } {
-    if docs.len() != 12 || docs.len() != vectors.len() { fail .Incomplete }
+    if docs.is_empty() || docs.len() != vectors.len() { fail .Incomplete }
     if query.metadata().truncated { fail .Truncated }
     let lex = avidity.lexical(text, docs.len(), docs)?
     let all: Vec<avidity.Candidate> = []
