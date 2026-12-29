@@ -9,8 +9,9 @@ reproduces the festival reports. Both use invented examples.
 **Keep the repair trial sealed.** The public grader accepts only the three
 development questions. The [planned trial](../DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
 has 12 answerable questions and six unanswered controls. It has no CLI.
-Affinity still needs an independent upstream reference for the pinned
-tokenizer and model. A successful Blood replay cannot establish that parity.
+The [upstream scoring check](../CLAIMS.md#independent-final-row-scoring--observed)
+covers one pair of final matrices. Model parity requires Affinity's
+separate layer and CPU comparison.
 Both projects must freeze revisions, assets and settings before scoring.
 
 ## Check scoring and selection without a model

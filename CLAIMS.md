@@ -1047,8 +1047,8 @@ balanced role swaps against the frozen key and check counts even when a
 shortened batch has matching digests.
 
 These checks assume trusted pins and do not establish custody, authorship
-or model parity. The evaluation remains sealed pending an independent
-upstream reference manifest. No model runs are needed for these tests.
+or model parity. The evaluation remains sealed pending parity and a joint
+freeze. No model runs are needed for these tests.
 
 ## Cutoff decisions in grade reports · observed locally
 
@@ -1061,7 +1061,8 @@ controls offer two leaders at −1 and no rows respectively. Neither affects
 answerable pool counts. The [process drill](lab/grade_tests.blood) checks
 the compiled development report against the same frozen archive digest.
 These observations cover report formatting and counting on synthetic data.
-Independent upstream capture and import remain unverified.
+See the [separate final-row check](#independent-final-row-scoring--observed)
+for the scope of the subsequent upstream comparison.
 
 ## Complete worker recording and scoped scores · observed locally
 
@@ -1130,4 +1131,28 @@ against the independently identified inputs before releasing final rows.
 On Blood 0.0.26 native and VM, zeroing any one row on either side returned
 `NonUnit`. A damaged second document also rejected the whole request at
 limit one. The valid pair still scored 3 afterward. The test uses invented
-rows only. Independent upstream provenance and parity remain open.
+rows only. The upstream comparison below uses separate evidence.
+
+## Independent final-row scoring · observed
+
+At Avidity 4f5a5bc with Blood 0.0.26 (#9278c48e, native, optimization
+level 1), a disposable Blood caller checked one authorized upstream
+capture. The caller used byte-identical copies of the [ranker](avidity/maxsim.blood)
+and [library](avidity/lib.blood). It checked the manifest against a separately
+supplied digest, then checked runtime and layout declarations, roles, token
+IDs, attention masks, retained positions, dimensions and both final payload
+digests. It decoded three rows of 128 little-endian F32 values per side.
+Swapped payloads, a shortened input, a one-bit change and a manifest with
+an edited retained position all failed their respective checks.
+
+MaxSim and a one-candidate rerank returned **1.8445810323482053**. An
+independent calculation visited columns in reverse order and obtained each
+dot product from the difference of the squared norms of the sum and
+difference vectors, divided by four. Summing the three row maxima gave
+the same F64 value. The observed absolute difference was zero against a
+threshold of 1e-12 for this calculation.
+
+This checks scoring on one supplied pair. Avidity did not run an encoder
+or inspect intermediate tensors. Affinity's layer and CPU comparison was
+pending at this checkpoint. This result establishes neither full model
+parity nor relevance. The repair evaluation remains sealed.
