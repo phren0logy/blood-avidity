@@ -483,3 +483,32 @@ absent targets separately. Full-pool results are descriptive only.
   counts. An empty pool has no leading score. No abstention threshold or
   quality claim follows from offers. Keep these observations separate from
   the festival experiments and do not tune on this run.
+
+## Evaluation milestones and decision criteria
+
+1. **Keep judgments out of ranking.** The [lab caller](lab/interop/joint/main.blood)
+   passes only text, passages and embeddings to the ranker. It retains owned
+   IDs and scores for all queries, renders the complete ungraded order, then
+   joins labels by frozen question index. Changing judgments must leave those
+   orders byte-identical. Failures return no partial report. This is an
+   in-memory separation for development, not a sealed evaluation process.
+2. **Establish model parity before the holdout.** Affinity owns the independent
+   upstream runtime comparison for query `a!` and document `a!1`. Record
+   runtime and backend provenance, token IDs, masks, retained positions,
+   F32 checkpoints after layers 1, 2, 6 and 12, and final rows. Confirm
+   tokenizer and model revisions together. Freeze the pair of code revisions
+   and archive label-free rankings before grading the repair reserve.
+3. **Decide whether optional reranking helps.** Compare the same authorized
+   pools under the protocol above. Fibril owns the request, cancellation,
+   authorization rechecks and time to visible results. Measure cold load,
+   document encoding and refresh, warm query encoding and ranking separately.
+   Report peak process memory separately from retained vectors. Keep the
+   lexical path independently usable when a model fails or takes too long.
+4. **Defer mixed model sizes.** A 9B document encoder with a 0.6B query
+   encoder would shift cost to document creation and refresh. Matching
+   widths alone cannot establish a compatible space. Require independent
+   evidence for the exact encoder pair before any comparison. Adoption
+   would require repeatable improvement in paired ordering on independent
+   judgments over the 0.6B pair with the same candidates, acceptable rebuild
+   and memory costs, and no widening of access or interaction slowdown.
+   No larger model is needed for the current trial.

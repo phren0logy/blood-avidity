@@ -682,3 +682,22 @@ notes out of 12 and ranked C first for the luggage query. Lexical search
 remained available. Fibril discarded delayed results after revocation and
 supersession. This used Avidity ba49a06 and Affinity 1678ff1. The caller
 owns authorization and display checks.
+
+## Batch separation · observed on synthetic inputs
+
+Blood 0.0.26 with Avidity bd86cf8 and Affinity c40f436. The
+[paraphrase regressions](lab/interop/joint/paraphrase.blood) hold the
+orders fixed and change a target and a control. The first change reverses
+a promotion and the second removes a question from the answerable count.
+The raw ID, score and tie output remains byte-identical. Tests cover a
+zero-hit lexical query, an undefined conditional rate, missing labels,
+an unknown final target, a missing embedding and a clipped document
+outside the lexical pool. The [grader](lab/interop/joint/trial.blood)
+returns no partial grades on invalid input.
+
+The lab passed 12 native and VM tests, and its executable built at
+`--opt 1`. Replacing the entry in a disposable checkout with Fibril
+fdfa5f3's [worker](https://github.com/phren0logy/blood-fibril/blob/fdfa5f39b4088d470b0b596fc2eb0f23d7a2a467/lab/cpu.blood)
+also built and returned the original luggage query and 12 notes in fixture
+mode. No new model inference or repair grading was performed. The remaining
+gates are [independent runtime parity and a joint freeze](DESIGN.md#evaluation-milestones-and-decision-criteria).

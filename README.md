@@ -184,6 +184,12 @@ first. The luggage query had no lexical matches. Searching all 12 notes
 separately ranked luggage storage first. Encoding the 12 notes took about
 4.83 seconds and each query took 0.42–0.49 seconds on the shared test machine.
 
+The report starts with all three orders for each query, before showing
+timings or judgments. Brackets give the number of returned rows.
+For example, `Q1 lexical[2] A:1=B:1` means two passages tied at one point.
+An empty pool prints `[0]`. The `ranking_ns` interval covers retrieval,
+both rankings and the agreement check. It excludes grading.
+
 Ranks start at one. Zero means the target was absent. Only changes from
 `lexical` to `restricted` measure movement within an identical candidate
 pool. The `full` column measures a separate search.

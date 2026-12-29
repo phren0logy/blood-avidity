@@ -4,7 +4,7 @@ namespace joint
 pub fn main() fails {
     std.sys.IoError, affinity.AssetError, affinity.TensorError, affinity.TokenError,
     affinity.MatrixError, affinity.GateError, affinity.EmbeddingError,
-    affinity.ProjectionError, avidity.InputError, avidity.VectorError
+    affinity.ProjectionError, avidity.InputError, avidity.VectorError, TrialError
 } {
     provide { std.sys.Host } {
         let home = std.sys.Env.var("HOME") ?? ""
@@ -30,19 +30,20 @@ pub fn main() fails {
             vectors.push(move e)
         }
         let docs_ns = std.sys.Clock.now() - docs_start
-        let t = Trial {}
-        let report = "load_ns=$load_ns docs_ns=$docs_ns\ntarget,pool,lexical,restricted,full,query_ns,comparison_ns\n"
-        for q in prompts() {
+        let batch: Vec<Ranking> = []
+        let timings = "load_ns=$load_ns docs_ns=$docs_ns\nquestion,query_ns,ranking_ns\n"
+        let questions = prompts()
+        for q in questions {
             let query_start = std.sys.Clock.now()
             let query = model.encode(.Query, q.text)?
             let encoded = std.sys.Clock.now()
-            let row = compare_pools(mut t, docs, vectors, q, query)?
+            batch.push(rank_pools(docs, vectors, q.text, query)?)
             let end = std.sys.Clock.now()
-            report.push("${q.target},${row.before.rows},${row.before.rank},${row.after.rank},${row.full.rank},${encoded - query_start},${end - encoded}\n")
+            timings.push("Q${batch.len()},${encoded - query_start},${end - encoded}\n")
         }
-        assert t.questions == 3 && t.lexical.included == 2 && t.full.included == 3
-        assert t.absent == 1 && t.restricted.included == 2
-        report.push("up=${t.promoted} down=${t.demoted} unchanged=${t.unchanged} absent=${t.absent}\n")
+        let report = raw_orders(batch, questions.len())?
+        report.push(timings)
+        report.push(grade_batch(batch, [.Some("B"), .Some("C"), .Some("E")])?)
         std.sys.Stdio.write_out(report)?
     }
 }

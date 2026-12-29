@@ -237,3 +237,36 @@ test "nearby signed scores remain distinct and an irrelevant singleton is a miss
     assert t.restricted.singleton == 1 && t.restricted.singleton_wins == 0
     assert t.absent == 1 && t.promoted == 0
 }
+
+priv fn summary(name: str, c: Counts) -> str {
+    let conditional = if c.included == 0 { "undefined" } else { "${c.displayed}/${c.included}" }
+    let line = "$name included=${c.included} five=${c.five} displayed=${c.displayed} unique=${c.unique} shared=${c.shared} first_if_included=$conditional"
+    line.push(" singleton=${c.singleton} singleton_wins=${c.singleton_wins} competitive=${c.competitive}")
+    line.push(" controls_nonempty=${c.controls_nonempty} controls_rows=${c.controls_rows}\n")
+    move line
+}
+
+// Join only after the whole ordered batch is available. A rejected batch
+// returns neither earlier rows nor running totals.
+priv fn grade_batch(batch: [Ranking], labels: [Option<str>]) -> str fails { TrialError } {
+    if batch.is_empty() || labels.len() != batch.len() { fail .Incomplete }
+    let t = Trial {}
+    let report = "question,target,pool,lexical,restricted,full\n"
+    for i in 0..batch.len() {
+        let r = batch[i]
+        if labels[i] is .Some(id) {
+            let found = false
+            for h in r.full { if id == h.id { found = true } }
+            if !found { fail .UnknownTarget }
+        }
+        let row = judge(mut t, labels[i], r.lexical, r.full)
+        let label = labels[i] ?? "-"
+        report.push("Q${i+1},$label,${row.before.rows},${row.before.rank},${row.after.rank},${row.full.rank}\n")
+    }
+    report.push("questions=${t.questions} controls=${t.controls}\n")
+    report.push(summary("lexical", t.lexical))
+    report.push(summary("restricted", t.restricted))
+    report.push(summary("full", t.full))
+    report.push("up=${t.promoted} down=${t.demoted} unchanged=${t.unchanged} absent=${t.absent}\n")
+    move report
+}
