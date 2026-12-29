@@ -730,3 +730,11 @@ place. A separate borrowed sort buffer required a second output vector
 and more allocation for the worker's full-pool request. No change to
 worker validation, cancellation or ordering. These counters do not measure
 peak memory, retained bytes, latency or a lexical performance gain.
+
+The optional lab now pins Avidity 425325b with Affinity c40f436.
+A clean checkout with an empty package cache reproduced the lock and
+passed all 12 tests on native and VM. Both the lab and the Fibril
+fixture worker (source blob 327ca0ecbd4e5faf96bd590a5c31cdf1f9314a41)
+built with `--opt 1`. Fixture mode emitted the luggage query and all
+12 notes without loading a model. Root verification and a separate VM
+run each passed 41 tests. No live acceptance trial was repeated.

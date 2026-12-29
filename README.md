@@ -62,7 +62,7 @@ checkout. The package lives in the repository's `avidity` subdirectory.
 ```sh
 blood new search_demo
 cd search_demo
-blood pkg add github:phren0logy/blood-avidity@ca2da3defed617c3b167f65e029dd78a6c74d4d3 --path avidity
+blood pkg add github:phren0logy/blood-avidity@425325bea4d0bc9102f62062579c7acbea3fbea2 --path avidity
 ```
 
 Replace the generated `main.blood` with this example.
