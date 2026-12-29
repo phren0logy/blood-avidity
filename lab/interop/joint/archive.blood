@@ -86,3 +86,14 @@ test "replay refuses a substituted lexical pool before returning any grades" {
     assert (try replay(raw.replace("A:1=B:1", "A:2 B:1"), q)) is .Err(.InvalidArchive)
     assert replay(raw, q)? == before
 }
+
+test "a duplicate final passage refuses the entire grade report" {
+    let q = prompts()
+    let raw = raw_orders(synthetic_rankings()?, q.len())?
+    let last = "L:-1.0\n"
+    assert raw.ends_with(last)
+    let prefix = raw[..raw.len()-last.len()]
+    let damaged = "${prefix}K:-1.0\n"
+    assert (try replay(damaged, q)) is .Err(.InvalidArchive)
+    assert replay(raw, q)?.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\nQ3,E,2,1,1,5\n")
+}

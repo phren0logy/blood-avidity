@@ -883,6 +883,12 @@ and accepted an immediate lexical lookup, which returned no matches.
 The run did not establish whether ranking started. Subtracting the separate
 synthetic ranking time cannot establish inference time.
 
+In a separate instrumented trial at the same pins, Fibril reported that
+the query and first document finished, then the 180-second deadline
+interrupted the second document encode. Ranking never started in that
+trial. The worker emitted no rows. This observation applies only to the
+instrumented run.
+
 ## Weftbook scope and replay · observed
 
 At c86af7b on Blood 0.0.26 a synthetic archive with Q1 and Q2 identifiers
@@ -910,3 +916,29 @@ rejects a duplicate ID and rechecks the original and empty scopes.
 invalid rows past the limit and owned result IDs. The [local rules](docs/weftbook.md)
 also cover interfaces outside this library. No collection editing, permission
 enforcement, publication, MCP transport or remote delivery is established here.
+
+### Archive impact review · observed
+
+The archive grader first shipped in 8aea82d. Through c86af7b, a consistent
+exchange of Q1 and Q2 identifiers could attach a valid order to the wrong
+question. The [synthetic example](#development-archive-and-replay--observed)
+used this path with the original labels. Its expected three rows still
+match the corrected grader at e0211b9. Preserve the exact source revision
+and verify any separately retained archives before relying on their grades.
+
+No published evaluation was found to depend on a mislabeled archive.
+The [CPU run at 9503b03](https://github.com/phren0logy/blood-avidity/blob/9503b033bee8bcba5453bbfba3ad034f15d3d3f3/lab/interop/joint/main.blood)
+graded the fixed bike, luggage and cafe sequence in memory against B, C
+and E before archive import existed. The festival reports used the
+[separate policy program](lab/policies/report.blood). The Unicode worker
+capture and ranking timers do not consume question archives. This review
+covered tracked history and published claims, not private external copies.
+No evaluation was withdrawn or repeated. The repair reserve stayed closed.
+
+On Blood 0.0.26 the [pure checks](lab/interop/joint/archive.blood) reject
+both swapped labels and a duplicate K replacing the final L in Q3 after
+two valid blocks. The [compiled process check](lab/grade_tests.blood)
+requires a nonzero normal exit, a trial diagnostic, zero stdout bytes and
+unchanged input in both cases. A valid retry returns all three expected
+rows. Run the [native drill](README.md#check-grader-refusals) after building
+the joint lab.

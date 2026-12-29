@@ -1,0 +1,36 @@
+namespace drill
+
+// Run in a disposable native package with the locally built lab executable.
+// Empty child environment and explicit modes keep this check model-free.
+test "grade emits no partial report on relabeling or final-row damage" {
+    provide { std.sys.Host } {
+        let program = std.sys.Env.var("AVIDITY_GRADER") ?? ""
+        assert !program.is_empty()
+        let cmd = std.sys.command(program)
+        cmd.env = .Some([])
+        cmd.args = ["synthetic"]
+        cmd.stdout = .Capture
+        cmd.stderr = .Capture
+        let raw = std.sys.Process.run(cmd)?.stdout
+        let swapped = raw.replace("Q1 ", "temp ").replace("Q2 ", "Q1 ").replace("temp ", "Q2 ")
+        let last = "L:-1.0\n"
+        assert swapped != raw && raw.ends_with(last)
+        let prefix = raw[..raw.len()-last.len()]
+        let dir = std.r#test.TempDir.with_prefix("rank")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = "${dir.path()}/snapshot.txt"
+        cmd.args = ["grade", path.clone()]
+        for changed in [move swapped, "${prefix}K:-1.0\n"] {
+            std.sys.write_text(path, changed)?
+            let result = std.sys.Process.run_status(cmd)?
+            let .Code(code) = result.status else { assert false; return }
+            assert code != 0 && !result.timed_out
+            assert result.stdout.is_empty() && result.stderr.contains("TrialError")
+            assert std.sys.Fs.read_text(path)? == changed
+        }
+        std.sys.write_text(path, raw)?
+        let grades = std.sys.Process.run(cmd)?.stdout
+        assert grades.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\nQ3,E,2,1,1,5\n")
+        assert std.sys.Fs.read_text(path)? == raw
+    }
+}

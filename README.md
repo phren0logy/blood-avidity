@@ -252,6 +252,27 @@ and check its revision and scope before retrying. Use only the raw archive.
 The default combined report includes timings and grades and cannot be
 replayed as an archive.
 
+### Check grader refusals
+
+From `lab/interop` after the O1 build, run the native [process test](lab/grade_tests.blood)
+in a disposable package. Use only the executable you just built. The test
+checks swapped question IDs and corruption at the end of the third block.
+Both must fail without printing partial grades or modifying the archive.
+
+```sh
+(
+set -e
+export AVIDITY_GRADER="$PWD/.blood/paraphrases"
+tmp=$(mktemp -d)
+blood new "$tmp/drill"
+cp ../grade_tests.blood "$tmp/drill/main.blood"
+cd "$tmp/drill"
+blood check
+BLOOD_NO_VERDICT_CACHE=1 blood test
+blood lint
+)
+```
+
 ## Replay the lexical experiments
 
 The [lab](lab/policies/report.blood) keeps rejected policies outside the
