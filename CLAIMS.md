@@ -609,3 +609,40 @@ promotion. A synthetic axis test checks this distinction. The caller
 reranks the actual small pool and checks every ID and signed score against
 the corresponding subsequence of the full result. This invariant assumes
 the same query and unchanged, untruncated document embeddings in both calls.
+
+## Real CPU paraphrase exercise · observed
+
+The [opt-in native test](lab/interop/cpu_tests.blood) used the examples
+frozen at 4b6d589, Avidity bd86cf8, Affinity 1678ff1 and the pinned
+`pplx-embed-v2-late-0.6b` assets at 7bba8e7. One Linux x86-64 development
+run on beefmarchy used Blood 0.0.26 (#9278c48e). Each input used its own
+role. All 12 document embeddings had width 128. No input was truncated.
+The query and document rows stayed in memory. The caller checked exact
+agreement of scores and ID order between the directly reranked lexical
+pool and the same candidates in the full result.
+
+| Target | Lexical rank | Reranked in same pool | Separate 12-note rank | Query encoding | Comparison |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B · bike repairs | 2 | 1 | 1 | 7.939 s | 0.408 ms |
+| C · luggage storage | absent | absent | 1 | 10.528 s | 0.440 ms |
+| E · cafe closing | 1 | 1 | 1 | 5.707 s | 0.238 ms |
+
+Lexical inclusion was 2/3. Among included targets, displayed first rose
+from 1/2 to 2/2. One moved up and one stayed first. The empty pool stayed
+empty. A separate search of all 12 explicitly supplied notes found C first
+for “Where can I leave bags?”. This was a change in candidate coverage.
+There was no automatic expansion or change in authorization.
+
+Loading local assets including verification took 3.291 s. Encoding the
+12 notes once took 67.479 s. Comparison includes lexical retrieval, both
+MaxSim calls, checking agreement and tallying. The model was already loaded
+and document rows were reused for each query. These single observations
+on a shared machine do not establish steady-state latency or model quality.
+
+The model rejected a special token and non-ASCII input before processing
+the valid examples. In disposable empty and invalid caches, the opt-in test
+failed with IoError and AssetError respectively before reporting any ranks.
+The separate lexical check passed with invalid assets. A fresh clone with
+the candidate lock and empty package cache verified the three dependencies
+and passed 11 regular lab tests on native and VM. External runtime parity
+and the separate repair evaluation remain open.

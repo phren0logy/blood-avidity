@@ -42,11 +42,11 @@ evidence that a passage answers the question.
 
 **Reranking can only recover passages in its candidate pool.** Even
 keeping every positive lexical match left six festival targets out.
-The next [model trial](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
+The [held-out trial](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
 will compare ordering within the same pool of up to five candidates and separately
 measure a full-pool ranking. The 12 repair questions and six controls
 remain unscored pending independent model checks and a joint revision
-freeze. No real-model relevance gain has been established.
+freeze. The small CPU exercise below cannot establish general relevance gains.
 
 See the [design](DESIGN.md) and [verification evidence](CLAIMS.md) for
 the scoring contracts, performance measurements and rejected experiments.
@@ -154,6 +154,45 @@ blood lint
 
 When changing either [pin](lab/interop/joint/package.blood), regenerate the
 lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
+
+### Optional real CPU exercise
+
+The [native test](lab/interop/cpu_tests.blood) uses three invented ASCII
+queries and 12 notes. It reranks the lexical candidates and separately
+searches the complete set of 12. The latter is an explicitly supplied
+scope. An empty lexical result never grants access to more documents.
+
+Run only with authorized local copies of `tokenizer.json`,
+`model.safetensors` and `1_Dense/model.safetensors` under
+`$HOME/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed/`.
+Affinity checks all three files before encoding. The test downloads
+nothing and reports errors instead of substituting lexical results.
+The regular lab tests need none of these files.
+
+After fetching the lab dependencies, run from the repository root.
+The temporary workspace keeps the model test out of normal test discovery.
+
+```sh
+(
+set -e
+tmp=$(mktemp -d)
+cp -R lab/interop/joint lab/interop/workspace.blood lab/interop/package.lock "$tmp/"
+cp lab/interop/cpu_tests.blood "$tmp/joint/"
+cd "$tmp"
+blood pkg fetch --frozen
+BLOOD_NO_VERDICT_CACHE=1 blood test --engine native --timeout 1200 --show-output -k 'pinned CPU reranking'
+)
+```
+
+In the [measured run](CLAIMS.md#real-cpu-paraphrase-exercise--observed),
+the bike repair note rose from second to first and the cafe note stayed
+first. The luggage query had no lexical matches. Searching all 12 notes
+separately ranked luggage storage first. Encoding the 12 notes took about
+67 seconds and each query took 6–11 seconds on the development machine.
+
+Ranks start at one. Zero means the target was absent. Only changes from
+`lexical` to `restricted` measure movement within an identical candidate
+pool. The `full` column measures a separate search.
 
 ## Replay the lexical experiments
 

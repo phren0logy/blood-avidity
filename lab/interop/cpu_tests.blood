@@ -1,0 +1,45 @@
+namespace joint
+
+// Copy into joint/ only for an explicit native run in a disposable checkout.
+// No downloads, no model assets in the repository, no application inputs.
+test "pinned CPU reranking of invented paraphrases" {
+    provide { std.sys.Host } {
+        let home = std.sys.Env.var("HOME") ?? ""
+        assert !home.is_empty()
+        let root = "$home/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed"
+        let start = std.sys.Clock.now()
+        let tokenizer = std.sys.Fs.read("$root/tokenizer.json")?
+        let dense = std.sys.Fs.read("$root/1_Dense/model.safetensors")?
+        let base = std.sys.Fs.read("$root/model.safetensors")?
+        let model = affinity.LateCpu.load(move base, move dense, tokenizer)?
+        let load_ns = std.sys.Clock.now() - start
+        assert try { let _ = model.encode(.Query, "bike[D] price")?; false }
+            catch { affinity.TokenError.SpecialToken => true, _ => ? }
+        assert try { let _ = model.encode(.Document, "café")?; false }
+            catch { affinity.TokenError.NonAscii => true, _ => ? }
+
+        let docs = notes()
+        let docs_start = std.sys.Clock.now()
+        let vectors: Vec<affinity.Embedding> = []
+        for d in docs {
+            let e = model.encode(.Document, d.text)?
+            assert e.matrix().width() == 128
+            vectors.push(move e)
+        }
+        let docs_ns = std.sys.Clock.now() - docs_start
+        let t = Trial {}
+        let report = "load_ns=$load_ns docs_ns=$docs_ns\ntarget,pool,lexical,restricted,full,query_ns,comparison_ns\n"
+        for q in prompts() {
+            let query_start = std.sys.Clock.now()
+            let query = model.encode(.Query, q.text)?
+            let encoded = std.sys.Clock.now()
+            let row = compare_pools(mut t, docs, vectors, q, query)?
+            let end = std.sys.Clock.now()
+            report.push("${q.target},${row.before.rows},${row.before.rank},${row.after.rank},${row.full.rank},${encoded - query_start},${end - encoded}\n")
+        }
+        assert t.questions == 3 && t.lexical.included == 2 && t.full.included == 3
+        assert t.absent == 1 && t.restricted.included == 2
+        report.push("up=${t.promoted} down=${t.demoted} unchanged=${t.unchanged} absent=${t.absent}\n")
+        std.sys.Stdio.write_out(report)?
+    }
+}
