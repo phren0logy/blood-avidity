@@ -27,7 +27,7 @@ blood pkg fetch --frozen
 blood test avidity/lexical_tests.blood
 ```
 
-The last line should report `passed=17 failed=0`. The examples check, for
+The last line should report `passed=18 failed=0`. The examples check, for
 instance, that `sink` finds “Sink!” and misses “sinking”.
 
 To check the two workspace packages, run the [workflow](workflow/main.blood).

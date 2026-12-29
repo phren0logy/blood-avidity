@@ -1708,3 +1708,34 @@ accented letter each and do not represent dense multilingual text.
 The same checks passed on the VM at 64 passages with
 `blood test --engine vm -k 'through scope changes'`. The large VM run
 remains inconclusive.
+
+## Multilingual lexical density · observed
+
+The [five-passage test](avidity/lexical_tests.blood) checks the unchanged
+ranker from `69b503d` against expectations derived independently with
+Fibril. For `café οδος пруд 東京 café`, the repeated word counts once.
+Scores are p1 4, p2 3, p3 2 and p4 2. The unaccented `cafe` and longer
+word `東京駅` give p5 no match. With p1 excluded and two slots, p2 and
+p3 win even in reverse input order. Restoring the full input restores the
+original hits. Native and VM checks passed.
+
+The [scaling lab](lab/scaling.blood) repeats those five endings over
+32,768 passages. Each prefix has 36 words and 300 bytes. Only the prefix
+changes, from ASCII to Greek, Cyrillic and Japanese. Both modes check the
+same five winners at score four. A smaller test compares all hits and
+passage lengths across modes.
+
+On beefmarchy CPU 8 with Blood 0.0.26 `9278c48e`, run
+`blood bench -k density_sparse --samples 11 --min-ms 25 --warmup-ms 30`
+in the disposable scaling package, alternating suffixes in sparse, dense,
+dense, sparse order. Search medians were 33.12, 84.24, 71.20 and 30.47 ms
+respectively. Peak benchmark RSS was 17.7 MiB. The `sparse` and `dense`
+main modes each counted 16,988,720 cumulative allocated bytes per search.
+
+Five-run release profiles with `--heap-live` include construction and one
+search. Sparse and dense used about 618 million and 1,487 million instructions
+respectively. Both peaked at 15.2 MiB tracked live heap and 17.6 MiB RSS,
+with zero tracked live bytes at exit. Host load varied and Blood warned
+about Clang 23.1.5 loop vectorization at release optimization levels.
+These samples justify investigating scan cost. They establish neither a
+specific bottleneck nor a general multilingual slowdown.

@@ -88,6 +88,48 @@ test "paired labels preserve IDs and text at benchmark size" { check_pair(32768)
 pub fn bench_pair_ascii(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768, PLAIN) }
 pub fn bench_pair_mixed(mut b: std.perf.Bencher) -> u64 { measure_notes(mut b, accented(), MIXED) }
 
+priv const MULTILINGUAL: str = "café οδος пруд 東京 café"
+
+// Twelve 25-byte blocks before the matches force both searches to scan
+// the same number of bytes and terms, even on a complete match.
+priv fn multilingual(n: u64, dense: bool) -> Vec<Passage> {
+    let block = if dense { "ΑΛΦΑ КНИГ 庭園 " } else { "CALENDAR NOTEBOOK garden " }
+    let prefix = ""
+    for _ in 0..12 { prefix.push(block) }
+    let tails = ["CAFÉ ΟΔΟΣ ПРУД 東京", "CAFÉ—ΟΔΟΣ ПРУД", "東京 «CAFÉ»", "ПРУД ΟΔΟΣ", "cafe 東京駅"]
+    let corpus: Vec<Passage> = []
+    for i in 0..n {
+        corpus.push(Passage { id: "p${10000+i}", text: "$prefix${tails[i%5]}" })
+    }
+    move corpus
+}
+
+priv fn density_winners(hits: [Hit]) -> bool {
+    if hits.len() != 5 { return false }
+    for i in 0..5 {
+        if hits[i].id != "p${10000+5*i}" || hits[i].score != 4 { return false }
+    }
+    true
+}
+
+test "dense and sparse context preserve all scores including ties and misses" {
+    let sparse = multilingual(25, false)
+    let dense = multilingual(25, true)
+    for i in 0..25 { assert sparse[i].text.len() == dense[i].text.len() }
+    let hits = lexical(MULTILINGUAL, 25, sparse)?
+    assert hits == lexical(MULTILINGUAL, 25, dense)?
+    assert hits.len() == 20 && density_winners(hits[0..5])
+    for i in 5..20 { assert hits[i].score == (if i < 10 { 3 } else { 2 }) }
+}
+
+pub fn bench_density_sparse(mut b: std.perf.Bencher) -> u64 {
+    measure_notes(mut b, multilingual(32768, false), MULTILINGUAL)
+}
+
+pub fn bench_density_dense(mut b: std.perf.Bencher) -> u64 {
+    measure_notes(mut b, multilingual(32768, true), MULTILINGUAL)
+}
+
 test "accented context leaves all five medium query winners intact" {
     assert correct(lexical(MEDIUM, 5, accented())?, 0, 4)
 }
@@ -112,13 +154,17 @@ pub fn bench_32768_long(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768, 
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
     let args = std.os.args()
     if !args.is_empty() {
-        if args != ["ascii"] && args != ["mixed"] { return 2 }
-        let corpus = if args[0] == "ascii" { notes(32768) } else { accented() }
-        let query = if args[0] == "ascii" { PLAIN } else { MIXED }
+        let density = args == ["sparse"] || args == ["dense"]
+        if !density && args != ["ascii"] && args != ["mixed"] { return 2 }
+        let corpus = if density { multilingual(32768, args[0] == "dense") }
+            else if args[0] == "ascii" { notes(32768) } else { accented() }
+        let query = if density { MULTILINGUAL } else if args[0] == "ascii" { PLAIN } else { MIXED }
         let before = std.perf.heap_bytes()
         let hits = lexical(query, 5, corpus) ?? { return 1 }
         let bytes = std.perf.heap_bytes() - before
-        if !correct(hits, 0, 5) { return 1 }
+        if density {
+            if !density_winners(hits) { return 1 }
+        } else if !correct(hits, 0, 5) { return 1 }
         std.sys.Stdio.write_out("$bytes\n")?
         return 0
     }

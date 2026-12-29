@@ -8,6 +8,25 @@ priv fn hit(id: str, score: u64) -> Hit {
     Hit { id: id.clone(), score, reason: .Lexical }
 }
 
+test "multilingual words preserve a cutoff tie after the best source is excluded" {
+    let query = "café οδος пруд 東京 café"
+    let items = [
+        passage("p1", "CAFÉ ΟΔΟΣ ПРУД 東京"),
+        passage("p2", "CAFÉ—ΟΔΟΣ ПРУД"),
+        passage("p3", "東京 «CAFÉ»"),
+        passage("p4", "ПРУД ΟΔΟΣ"),
+        passage("p5", "cafe 東京駅")
+    ]
+    let full = [hit("p1", 4), hit("p2", 3), hit("p3", 2), hit("p4", 2)]
+    assert lexical(query, 5, items)? == full
+    assert lexical(query, 2, items)? == [hit("p1", 4), hit("p2", 3)]
+    assert lexical(query, 5, items[1..])? == [hit("p2", 3), hit("p3", 2), hit("p4", 2)]
+    let reversed = [items[4].clone(), items[3].clone(), items[2].clone(), items[1].clone()]
+    assert lexical(query, 2, reversed)? == [hit("p2", 3), hit("p3", 2)]
+    assert lexical(query, 5, items[4..])?.is_empty()
+    assert lexical(query, 5, items)? == full
+}
+
 test "kitchen search returns only the eligible match" {
     let items = [passage("p1", "sink"), passage("p2", "tile")]
     assert lexical("sink", 2, items)? == [hit("p1", 1)]
