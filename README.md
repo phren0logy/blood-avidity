@@ -91,8 +91,10 @@ p1 1
 Passage `p2` contains all three words of the question. `p1` contains one.
 `p3` is missing because “sinking” is a different word.
 
-[`lexical`](avidity/lib.blood) splits text at ASCII whitespace and punctuation and
-ignores the case of ASCII letters. Each word of the question counts once, however
+[`lexical`](avidity/lib.blood) splits questions and passages at whitespace,
+ASCII punctuation and [common typographic marks](DESIGN.md#word-boundaries).
+For example, `saffron` matches “saffron” inside curly quotes and `tile`
+matches `sink—tile`. Only ASCII letters ignore case. Each word of the question counts once, however
 often it appears. Passages with no matching word are left out. Equal scores are
 ordered by ID, comparing bytes. The limit applies last.
 

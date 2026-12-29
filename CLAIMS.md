@@ -1524,8 +1524,8 @@ returned word must be nonempty, match the next run of word characters
 and advance past its first separator or to the byte length. Exhaustion
 must leave the cursor at that length, including repeated calls.
 
-The internal byte loop can cross a character one byte at a time. Only
-ASCII bytes can delimit words, so the byte before advancing past a
+Before the typographic change below, the loop crossed a character one byte at a time. Only
+ASCII bytes could delimit words, so the byte before advancing past a
 separator and the byte immediately after it are both boundary offsets.
 A word begins at zero or after a separator. The other possible end is
 the string length. This explains both slices for reachable cursors.
@@ -1553,5 +1553,49 @@ with CRLF paragraphs, nonconsecutive IDs, ASCII-only folding, an em dash,
 decomposed text and a punctuation-only query.
 
 **Open.** The alphabet and length are finite. Blood Oath 0.7.4 (BIR 32)
-still reports `UNKNOWN` for both slices. It proved the byte read alone.
+still reports `UNKNOWN` for both slices in that revision. It proved the byte read alone.
 The [compiler identity caveat](#blood-oath-074) still applies.
+
+## Typographic word boundaries
+
+**Observed change from f8fd0b1.** Fibril's CLI missed `saffron` in
+`They called it “saffron” at once.` The same assertion failed through
+the prior library. The new [scanner](avidity/lib.blood) (Git blob
+`f2fb198716d9d61797ce625912fb487ff8757a2b`) uses the same
+[separator set](DESIGN.md#word-boundaries) for query and passage.
+Distinct matches, scores and order can change. IDs, source text,
+ASCII folding and tie rules are unchanged. In particular `sink—tile`
+can now match two words. See the [kitchen expectations](avidity/kitchen_tests.blood).
+
+**Bounded conformance proved.** The cursor starts at zero. Each iteration
+consumes one ASCII byte or a complete decoded scalar. A word ends at the
+start of a separator or at the string length. Its next cursor is after
+the entire separator or at the end. The [scalar oracle](avidity/scanner_tests.blood)
+added « and — to the previous six symbols, so separators now occupy one,
+two or three bytes. On beefmarchy, Blood 0.0.26 #9278c48e exhausted all
+4,681 strings of length zero through four and 4,680 edges on native and VM.
+Omitting « in a disposable copy failed the scanner invariant after one edge.
+Separate examples cover adjacent and trailing separators, guillemets,
+Unicode whitespace, punctuation-only queries and preserved direction controls.
+
+**Open.** Blood Oath 0.7.4, BIR 32, returned `UNKNOWN` on this version.
+Its safety report leaves four checks open, including the previously
+proved byte read, decoded-length addition and both slices. It does not
+model the decoder call. The bounded checks do not prove arbitrary input.
+
+**ASCII timing inconclusive.** Using [scaling](lab/scaling.blood) as
+above with 32,768 passages, we ran the new scanner, old, old, then new
+on logical CPU 8 with `blood bench -k 32768 --samples 11 --min-ms 25 --warmup-ms 30`.
+The two medians per build in milliseconds were as follows.
+
+| Query terms | f8fd0b1 | New scanner |
+| --- | --- | --- |
+| 1 | 15.09, 15.69 | 15.90, 14.01 |
+| 4 | 18.87, 20.65 | 16.85, 13.94 |
+| 12 | 19.19, 19.86 | 19.18, 17.23 |
+
+The host was busy and Clang 23.1.5 warned about loop vectorization.
+Neither a speedup nor unchanged latency is established. Per-call
+allocation counts and bytes matched at every size. Maximum benchmark
+RSS was 17.6 MiB for each build. Both release profiles with three runs
+and `--heap-live` peaked at 15.2 MiB tracked live heap and ended at zero.

@@ -1,6 +1,6 @@
 namespace avidity
 
-// Generate all strings of up to four scalars, including two separators
+// Generate all strings of up to four scalars, including four separators
 // and one word character of each UTF-8 width.
 @derive(Copy)
 priv struct ScannerInputs {}
@@ -16,12 +16,12 @@ priv fn scan_agrees(text: str) -> bool {
     let reference = "$lower,"
     for scalar in reference.chars() {
         let ch = std.text.from_scalar(scalar)
-        if ch != "," && ch != "\t" {
+        if ch != "," && ch != "\t" && ch != "«" && ch != "—" {
             word.push(ch)
             end += ch.len()
             continue
         }
-        let after = if end == lower.len() { end } else { end + 1 }
+        let after = if end == lower.len() { end } else { end + ch.len() }
         if !word.is_empty() {
             let before = cursor
             let .Some(actual) = next_word(lower, mut cursor) else { return false }
@@ -45,8 +45,8 @@ priv fn scan_agrees(text: str) -> bool {
 
 test "scoped paragraphs keep Unicode distinctions and original IDs across CRLF" {
     let items = [passage("p2", "sink—tile\r\ncafé"), passage("p10", "CAFÉ\r\nsink")]
-    assert lexical("SINK café", 2, items)? == [hit("p10", 1), hit("p2", 1)]
-    assert lexical("sink—tile", 2, items)? == [hit("p2", 1)]
+    assert lexical("SINK café", 2, items)? == [hit("p2", 2), hit("p10", 1)]
+    assert lexical("sink—tile", 2, items)? == [hit("p2", 2), hit("p10", 1)]
     assert lexical("cafe${std.text.from_scalar(0x301)}", 2, items)?.is_empty()
     assert lexical("...", 2, items)?.is_empty()
 }
@@ -57,7 +57,7 @@ impl verify.Model<str, str> for ScannerInputs {
         let count: u64 = 0
         for _ in text.chars() { count += 1 }
         if count < 4 {
-            for ch in ["A", "é", "猫", "🦆", ",", "\t"] { out.push(ch.clone()) }
+            for ch in ["A", "é", "猫", "🦆", ",", "\t", "«", "—"] { out.push(ch.clone()) }
         }
     }
     fn step(_m: Self, text: str, ch: str) -> Option<str> { .Some("$text$ch") }
@@ -72,6 +72,32 @@ test "scanner agrees with scalar boundaries through exhaustion" {
     let proof = verify.spec<ScannerInputs, str, str>(ScannerInputs {}).try_explore(.{})
     proof.verdict.assert_proved()
     assert proof.space.is_exhausted()
-    assert proof.space.states_len() == 1555
-    assert proof.space.generated_edges() == 1554
+    assert proof.space.states_len() == 4681
+    assert proof.space.generated_edges() == 4680
+}
+
+test "typographic separators work on both sides and preserve invisible controls" {
+    let notes = [
+        passage("a", "They called it “saffron” at once."),
+        passage("b", "The sink—tile order came late."),
+        passage("c", "The gardener’s notes were lost…"),
+        passage("d", "Plain amber here.")
+    ]
+    assert lexical("saffron", 4, notes)? == [hit("a", 1)]
+    assert lexical("sink tile", 4, notes)? == [hit("b", 2)]
+    assert lexical("gardener's lost", 4, notes)? == [hit("c", 3)]
+    assert lexical("amber", 4, notes)? == [hit("d", 1)]
+    assert lexical("«…—»", 4, notes)?.is_empty()
+    for sep in ["«", "»", "…—", "‐", "⁞", std.text.from_scalar(0xa0), std.text.from_scalar(0x3000)] {
+        let text = "猫$sep🦆$sep"
+        assert lexical(text, 1, [passage("p", "猫 🦆")])? == [hit("p", 2)]
+        assert lexical("猫 🦆", 1, [passage("p", text)])? == [hit("p", 2)]
+    }
+    let kept: Vec<u32> = [0x200d, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2060]
+    for code in kept {
+        let text = "sink${std.text.from_scalar(code)}tile"
+        let item = [passage("p", text)]
+        assert lexical("sink tile", 1, item)?.is_empty()
+        assert lexical(text, 1, item)? == [hit("p", 1)]
+    }
 }

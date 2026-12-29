@@ -37,15 +37,15 @@ test "kitchen punctuation and whole terms preserve the scope boundary" {
     assert lexical(QUOTE_QUESTION, 1, notes)? == [hit("K1", 2)]
 }
 
-test "kitchen labels preserve accented case composition and non-ASCII punctuation" {
+test "kitchen labels preserve accented case composition across em dashes" {
     let labels = [
         passage("p2", "CAFÉ shelf"),
         passage("p10", "café shelf"),
         passage("p3", "café shelf"),
         passage("p4", "café—shelf")
     ]
-    assert lexical("CAFé", 4, labels)? == [hit("p10", 1)]
-    assert lexical("café—shelf", 4, labels)? == [hit("p4", 1)]
+    assert lexical("CAFé", 4, labels)? == [hit("p10", 1), hit("p4", 1)]
+    assert lexical("café—shelf", 4, labels)? == [hit("p10", 2), hit("p4", 2), hit("p2", 1), hit("p3", 1)]
     assert lexical("café", 4, labels)? == [hit("p3", 1)]
     assert lexical("cafe", 4, labels)?.is_empty()
 }

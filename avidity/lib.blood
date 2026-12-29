@@ -18,16 +18,31 @@ pub struct Hit {
 @derive(Copy, Eq)
 pub enum InputError { ZeroLimit, EmptyId, DuplicateId }
 
-// ASCII delimiters always land on UTF-8 boundaries.
+// Leave directional formatting controls U+202A–U+202E inside words.
+priv fn unicode_separator(c: std.text.Char) -> bool {
+    std.text.is_whitespace(c) || c == 0xab || c == 0xbb ||
+        (c >= 0x2010 && c <= 0x2029) || (c >= 0x202f && c <= 0x205e)
+}
+
+// Both callers start at zero. Consume the full scalar before returning.
 priv fn next_word(lower: str, mut offset: u64) -> Option<view str> from { lower } {
     let start = offset
     while offset < lower.len() {
+        let end = offset
         let b = lower.byte(offset)
-        offset += 1
-        if (b >= 9 && b <= 13) || (b >= 32 && b <= 126 && !std.text.is_ascii_alnum(b)) {
-            if start < offset - 1 { return .Some(lower[start..offset - 1]) }
-            start = offset
+        if b >= 32 && b <= 126 {
+            offset += 1
+            if std.text.is_ascii_alnum(b) { continue }
+        } else if b < 128 {
+            offset += 1
+            if b < 9 || b > 13 { continue }
+        } else {
+            let decoded = std.text.decode_char(lower, offset)
+            offset += decoded.len
+            if !unicode_separator(decoded.c) { continue }
         }
+        if start < end { return .Some(lower[start..end]) }
+        start = offset
     }
     if start < offset { return .Some(lower[start..offset]) }
     .None

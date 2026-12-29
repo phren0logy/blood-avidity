@@ -84,9 +84,8 @@ must be safe.
 
 ## First lexical baseline
 
-Start with a full scan. Split query and passage text on ASCII whitespace and
-punctuation, fold ASCII uppercase to lowercase and keep other UTF-8 characters
-intact. Document the limits of this baseline for multilingual text. Compare
+Start with a full scan. Apply the same word boundaries to query and passage
+text and fold ASCII uppercase to lowercase. Compare
 complete terms so that `sink` misses `sinking`. Score one point per **distinct**
 query term present in a passage. Ignore repeated words on either side. Omit
 zero scores. A lexical reason means at least one term matched.
@@ -94,6 +93,20 @@ zero scores. A lexical reason means at least one term matched.
 For the query `move the sink`, “The contractor pays to move the sink.” scores
 three and “Sink, sink!” scores one. This deliberately simple rule can overvalue
 common words. Save counterexamples for evaluation before changing the scorer.
+
+### Word boundaries
+
+Split at bytes 9–13, space and printable ASCII punctuation. For non-ASCII
+scalars, split at Unicode whitespace (`std.text.is_whitespace`), guillemets
+(U+00AB and U+00BB), U+2010–U+2029 and U+202F–U+205E, inclusive.
+Thus `gardener’s` and `gardener's` both contribute `gardener` and `s`.
+The scanner consumes a whole separator before returning its byte cursor.
+It leaves the original text and source offsets unchanged.
+
+Keep all other scalars, including combining marks, emoji joiners and the
+invisible direction controls U+202A–U+202E. A word containing such a
+control can still miss its plain spelling. This limited rule does not
+attempt general Unicode word segmentation.
 
 ## Acceptance tests
 
@@ -145,9 +158,8 @@ exercise Unicode equivalence and wildcard literals. The
 also considers fuzzy labels, aliases and recency. Keep model-free lookup
 available. Leave tag completion to the catalogue. Avidity can only score
 passage text, so a tag-like ID cannot create a match. The tradeoff is no
-typo tolerance, Unicode normalization, non-ASCII case folding or segmentation
-at non-ASCII punctuation. ASCII separators are bytes 9–13, space and printable
-ASCII punctuation.
+typo tolerance, Unicode normalization or non-ASCII case folding.
+See [word boundaries](#word-boundaries) for the separator set.
 
 Fibril keeps requests, mappings, vectors and results out of replication.
 A relevant catalogue, scope, text or grant change during replay invalidates
