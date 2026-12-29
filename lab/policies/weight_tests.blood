@@ -27,7 +27,7 @@ priv fn alternatives(query: str, corpus: [Passage]) -> Vec<Hit> fails { InputErr
         else {
             let left = scores.get(a.id) ?? 0
             let right = scores.get(b.id) ?? 0
-            if precedes(left, a.id, right, b.id) { .Less } else { .Greater }
+            if left != right { right.cmp(left) } else { a.id.cmp(b.id) }
         }
     }
     move hits
@@ -46,9 +46,7 @@ priv fn reweight(move hits: Vec<Hit>, query: str, corpus: [Passage]) -> Vec<Hit>
         hits[i].score = score
     }
     hits.sort_by { a, b =>
-        if precedes(a.score, a.id, b.score, b.id) { .Less }
-        else if precedes(b.score, b.id, a.score, a.id) { .Greater }
-        else { .Equal }
+        if a.score != b.score { b.score.cmp(a.score) } else { a.id.cmp(b.id) }
     }
     move hits
 }

@@ -209,7 +209,10 @@ lend all variable-length data. Only negative tests need to own and mutate
 raw values, so that storage lives in a private test fixture. One public
 `maxsim` accepts two TokenView values. This removes the redundant owned
 input and second entry point. The laboratory caller changed with the scorer.
-Fibril uses only lexical search and needs no pin change for this review.
+Ordinary Fibril search remains lexical. The
+[optional worker](CLAIMS.md#scoped-consumer-exercise--consumer-reported)
+scores all eligible passages under the selected tag. Its pool can include
+passages with no lexical overlap.
 
 ## Judged pilot
 

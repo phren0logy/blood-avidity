@@ -26,6 +26,7 @@ priv fn observe(mut s: Standing, score: f64, target: bool) {
 }
 
 priv struct Counts {
+    empty: u64 = 0
     included: u64 = 0
     five: u64 = 0
     displayed: u64 = 0
@@ -44,6 +45,7 @@ priv fn tally(mut c: Counts, s: Standing, control: bool) {
         c.controls_rows += s.rows
         return
     }
+    if s.rows == 0 { c.empty += 1 }
     if s.rows == 1 { c.singleton += 1 }
     if s.rows > 1 { c.competitive += 1 }
     if s.rank == 0 { return }
@@ -241,7 +243,7 @@ test "nearby signed scores remain distinct and an irrelevant singleton is a miss
 priv fn summary(name: str, c: Counts) -> str {
     let conditional = if c.included == 0 { "undefined" } else { "${c.displayed}/${c.included}" }
     let line = "$name included=${c.included} five=${c.five} displayed=${c.displayed} unique=${c.unique} shared=${c.shared} first_if_included=$conditional"
-    line.push(" singleton=${c.singleton} singleton_wins=${c.singleton_wins} competitive=${c.competitive}")
+    line.push(" empty=${c.empty} singleton=${c.singleton} singleton_wins=${c.singleton_wins} competitive=${c.competitive}")
     line.push(" controls_nonempty=${c.controls_nonempty} controls_rows=${c.controls_rows}\n")
     move line
 }
@@ -253,7 +255,10 @@ priv fn index_id(mut keys: Map<str, u64>, id: str, index: u64) fails { TrialErro
 
 priv fn detail(id: str, pool: str, s: Standing) -> str {
     let lead = if s.lead is .Some(score) { "$score" } else { "-" }
-    "$id,$pool,${s.rows},${s.rank},${s.low},${s.high},${s.cutoff},$lead,${s.leaders}\n"
+    let decision = if s.low > 0 && s.low <= 5 && s.high > 5 {
+        if s.rank <= 5 { "admitted" } else { "excluded" }
+    } else { "-" }
+    "$id,$pool,${s.rows},${s.rank},${s.low},${s.high},${s.cutoff},$lead,${s.leaders},$decision\n"
 }
 
 // A rejected batch returns neither earlier rows nor running totals.
@@ -262,7 +267,7 @@ priv fn grade_batch(batch: [Ranking], labels: [Judgment]) -> str fails { TrialEr
     let t = Trial {}
     let keys: Map<str, u64> = Map.new()
     for i in 0..labels.len() { index_id(mut keys, labels[i].id, i)? }
-    let details = "question,order,rows,rank,low,high,cutoff_tie,lead,leaders\n"
+    let details = "question,order,rows,rank,low,high,cutoff_tie,lead,leaders,cutoff_by_id\n"
     let report = "question,target,pool,lexical,restricted,full\n"
     for i in 0..batch.len() {
         let r = batch[i]

@@ -62,7 +62,7 @@ delivery or independent review.
   Obtain the digest independently of the submitted archive. Run from the stated
   directory with trusted paths. Never derive command arguments from note
   text. A successful replay checks consistency, not authorship or delivery.
-  The [grader drill](../README.md#check-grader-refusals) requires nonzero
+  The [grader drill](experiments.md#check-grader-refusals) requires nonzero
   exit, a diagnostic on stderr, empty stdout and unchanged input on refusal.
   Discard failed output and check the source revision before retrying.
 
@@ -98,5 +98,5 @@ signatures after compiler upgrades.
 
 Verify the links here from [README](../README.md) and [AGENTS](../AGENTS.md).
 Run `blood run workflow.main -- verify` and, for integration changes, the
-[lab checks](../README.md#optional-affinity-integration). Record remaining
+[lab checks](experiments.md#optional-affinity-integration). Record remaining
 gaps in [CLAIMS.md](../CLAIMS.md#weftbook-scope-and-replay--observed).

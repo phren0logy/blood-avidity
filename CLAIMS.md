@@ -110,7 +110,7 @@ construction and measures neither time nor peak memory.
 
 The original disposable run pinned Affinity at
 `434e31ab02ee18b30a3c4ee562daa97b124803f1`. See the
-[current lab](README.md#optional-affinity-integration) for reproduction.
+[current lab](docs/experiments.md#optional-affinity-integration) for reproduction.
 At 3c39df1 the tested Git blobs are `99dd7bda3e94f307ff371e42f7215427dd3970c8`
 for the scorer and `f3de3c4ec2bf628da359c4a393ca02020019b911` for the lab.
 
@@ -319,7 +319,7 @@ Keep this stratum separate from the original 50-question encoder reserve.
 A clean Git clone can reuse package receipts. With an empty BLOOD_PKG_CACHE
 and distinct new BLOOD_DB paths for each workspace, root verification
 succeeded without fetching dependencies. The lab's initial frozen fetch
-failed on the missing Affinity receipt. [Ordinary fetch](README.md#optional-affinity-integration)
+failed on the missing Affinity receipt. [Ordinary fetch](docs/experiments.md#optional-affinity-integration)
 verified three dependencies without changing the tracked lock. Frozen fetch
 then succeeded. The earlier clean-clone runs did not establish cold bootstrap.
 
@@ -369,7 +369,7 @@ and 5/5. The filter returned hits on 2/4 and 4/5. These count false offers,
 not generated answers. The 12 repair questions and six repair controls
 remain unscored. No encoder participated.
 
-**Reproduction.** The [policy replay](README.md#replay-the-lexical-experiments)
+**Reproduction.** The [policy replay](docs/experiments.md#replay-the-lexical-experiments)
 uses one copy of the library and fixtures. Both 318088a and 71e9a10
 reproduced the baseline and filter files byte for byte. The ordinary
 workflow checks frozen top-five ranks and unanswered offer counts.
@@ -546,10 +546,16 @@ expansion study apply to c571cf3 only.
 With Blood 0.0.26 and the unchanged scorer from ba62e8d, the
 [workspace regressions](avidity/recall_tests.blood) preserve baseline
 ranks for 72 questions and offer counts for nine unanswered controls.
-The [disposable replay](README.md#replay-the-lexical-experiments) checks
+The [disposable replay](docs/experiments.md#replay-the-lexical-experiments) checks
 four rejected policies and historical pagination using the same scorer.
 All seven reports matched byte for byte. The 40 workspace and 38 replay
 tests overlap. The replay excludes model dependencies and the repair reserve.
+
+On 586bde2 the disposable package failed to compile because two lab sorts
+still called the removed private helper `precedes`. With the local
+[weighting fix](lab/policies/weight_tests.blood) on Blood 0.0.26, 39 replay
+tests passed and all seven reports matched the recorded bytes. Production
+ranking is unchanged.
 
 ## First model trial · open
 
@@ -783,7 +789,7 @@ Reversing whole question blocks reverses the reported rows and preserves
 their targets. Missing, duplicate or unknown IDs, mismatched headings,
 out-of-order ties and inconsistent restricted counts are rejected.
 
-The [two-command exercise](README.md#archive-and-grade-in-separate-runs)
+The [two-command exercise](docs/experiments.md#archive-and-grade-in-separate-runs)
 on Blood 0.0.26 ran with an empty home directory. The synthetic query
 points toward B and away from all other documents. B moves from second to
 first, C stays outside the lexical pool with full rank three, and E stays
@@ -805,7 +811,7 @@ specific row assertion.
 Blood 0.0.26 #9278c48e, Fibril [947e240](https://github.com/phren0logy/blood-fibril/blob/947e2401ee9ce2e7af09009fcf5bdbeab031837d/fibril/semantic.blood),
 Avidity 425325b and Affinity f964c39. The [lab check](lab/interop/joint/unicode.blood)
 replays the [captured worker output](lab/interop/nfc-readback.txt) for two
-invented queries. Run the [tokenizer-only exercise](README.md#replay-the-unicode-worker-check).
+invented queries. Run the [tokenizer-only exercise](docs/experiments.md#replay-the-unicode-worker-check).
 It assumes the captured run used the stated catalogue and assets.
 
 Both files were granted. Only b.md carried the home tag. The untagged
@@ -851,7 +857,7 @@ document row alone aligns with all 1005 query rows. The other 4095 point
 in the opposite direction. A small regression checks scores +3 and −3
 when one document lacks that final match.
 
-[Run the timing case](README.md#time-ranking-without-a-model) once per
+[Run the timing case](docs/experiments.md#time-ranking-without-a-model) once per
 process. Blood 0.0.26 #9278c48e, O1, shared i7-13700K on beefmarchy,
 nice 19 and BLOOD_THREADS=4. Ranking is serial. The clock covers one
 `avidity.rerank` with limit two, including input validation, 8,232,960
@@ -996,7 +1002,7 @@ both swapped labels and a duplicate K replacing the final L in Q3 after
 two valid blocks. The [compiled process check](lab/grade_tests.blood)
 requires a nonzero normal exit, a trial diagnostic, zero stdout bytes and
 unchanged input in both cases. A valid retry returns all three expected
-rows. Run the [native drill](README.md#check-grader-refusals) after building
+rows. Run the [native drill](docs/experiments.md#check-grader-refusals) after building
 the joint lab.
 
 ## Development source freeze · observed
@@ -1035,3 +1041,16 @@ shortened batch has matching digests.
 These checks assume trusted pins and do not establish custody, authorship
 or model parity. The evaluation remains sealed pending an independent
 upstream reference manifest. No model runs are needed for these tests.
+
+## Cutoff decisions in grade reports · observed locally
+
+On 586bde2 with Blood 0.0.26 (#9278c48e) the report showed rank intervals
+and ties but omitted an explicit ID decision. The [boundary test](lab/interop/joint/freeze_tests.blood)
+failed at the missing admission field. With the local change, six invented
+equal lexical hits put E fifth and F sixth. Only E enters the selected pool.
+A target above a separate cutoff tie has no ID decision. The two restricted
+controls offer two leaders at −1 and no rows respectively. Neither affects
+answerable pool counts. The [process drill](lab/grade_tests.blood) checks
+the compiled development report against the same frozen archive digest.
+These observations cover report formatting and counting on synthetic data.
+Independent upstream capture and import remain unverified.
