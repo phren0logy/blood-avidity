@@ -897,9 +897,15 @@ both IDs. A disposable Blood 0.0.26 check reconstructed the [lab input](lab/inte
 and matched the reported 4096-byte request SHA-256
 `b2ca0fe63f44ce52a853253f03e4f7340fc3c6ed5dacb5c73e5673da4e7cefa4`.
 
-Fibril reported one uninstrumented worker run on shared beefmarchy at O1,
-nice 19 and four threads with Affinity acf8e09 and Avidity 425325b.
-It finished in 105.441 seconds. Both IDs scored 964.161186786858, p1
+Fibril reported one uninstrumented worker run on shared beefmarchy with
+nice 19 and four threads, Affinity acf8e09 and Avidity 425325b.
+The original O1 attribution in d3d43b1 was incorrect. Fibril used
+`blood build worker.main` with default optimization. Fibril subsequently
+matched that binary byte for byte to a disposable `--opt 3` build.
+The O1 and O2 binaries differed. Clang 23.1.5 warned at O2 and O3.
+This run has no matched timing baseline.
+
+The default build finished in 105.441 seconds. Both IDs scored 964.161186786858, p1
 before p2. Fibril checked the captured reply against the original ranges
 [0..1820) and [1822..3642), revocation and unchanged source bytes.
 Avidity independently ran the [synthetic worker tests](https://github.com/phren0logy/blood-fibril/blob/9440e296f057b5e9e7c292505e642627a5947d6c/lab/worker/fixture_tests.blood)
