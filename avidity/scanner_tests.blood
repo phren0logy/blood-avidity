@@ -1,0 +1,77 @@
+namespace avidity
+
+// Generate all strings of up to four scalars, including two separators
+// and one word character of each UTF-8 width.
+@derive(Copy)
+priv struct ScannerInputs {}
+
+priv fn scan_agrees(text: str) -> bool {
+    let lower = std.text.ascii_lower_str(text)
+    let cursor: u64 = 0
+    let end: u64 = 0
+    let word = ""
+    let distinct: Set<str> = Set.new()
+    // A sentinel in the oracle flushes a final word without adding a byte
+    // to the actual scanner input.
+    let reference = "$lower,"
+    for scalar in reference.chars() {
+        let ch = std.text.from_scalar(scalar)
+        if ch != "," && ch != "\t" {
+            word.push(ch)
+            end += ch.len()
+            continue
+        }
+        let after = if end == lower.len() { end } else { end + 1 }
+        if !word.is_empty() {
+            let before = cursor
+            let .Some(actual) = next_word(lower, mut cursor) else { return false }
+            if actual != word || cursor <= before || cursor != after ||
+                !lower.is_char_boundary(end - word.len()) || !lower.is_char_boundary(end) ||
+                !lower.is_char_boundary(cursor) { return false }
+            distinct.insert(move word)
+            word = ""
+        }
+        end = after
+    }
+    // A trailing run of delimiters can advance the first exhausted call.
+    for _ in 0..2 {
+        if next_word(lower, mut cursor) is .Some(_) || cursor != lower.len() { return false }
+    }
+    // The absent term prevents the passage loop from stopping at full overlap.
+    let hits = lexical("$text missing", 1, [passage("p", text)]) ?? { return false }
+    if distinct.len() == 0 { return hits.is_empty() }
+    hits == [hit("p", distinct.len())]
+}
+
+test "scoped paragraphs keep Unicode distinctions and original IDs across CRLF" {
+    let items = [passage("p2", "sink—tile\r\ncafé"), passage("p10", "CAFÉ\r\nsink")]
+    assert lexical("SINK café", 2, items)? == [hit("p10", 1), hit("p2", 1)]
+    assert lexical("sink—tile", 2, items)? == [hit("p2", 1)]
+    assert lexical("cafe${std.text.from_scalar(0x301)}", 2, items)?.is_empty()
+    assert lexical("...", 2, items)?.is_empty()
+}
+
+impl verify.Model<str, str> for ScannerInputs {
+    fn init(_m: Self, mut out: Vec<str>) { out.push("") }
+    fn actions(_m: Self, text: str, mut out: Vec<str>) {
+        let count: u64 = 0
+        for _ in text.chars() { count += 1 }
+        if count < 4 {
+            for ch in ["A", "é", "猫", "🦆", ",", "\t"] { out.push(ch.clone()) }
+        }
+    }
+    fn step(_m: Self, text: str, ch: str) -> Option<str> { .Some("$text$ch") }
+    fn check(_m: Self, text: str, mut broken: Vec<verify.FailureId>) {
+        if !scan_agrees(text) {
+            broken.push(verify.FailureId.invariant("scanner", .Custom("word, cursor or lexical result")))
+        }
+    }
+}
+
+test "scanner agrees with scalar boundaries through exhaustion" {
+    let proof = verify.spec<ScannerInputs, str, str>(ScannerInputs {}).try_explore(.{})
+    proof.verdict.assert_proved()
+    assert proof.space.is_exhausted()
+    assert proof.space.states_len() == 1555
+    assert proof.space.generated_edges() == 1554
+}

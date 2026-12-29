@@ -1514,3 +1514,44 @@ both MaxSim sizes. Process RSS includes the fixture. Across all sizes,
 including construction and full-pool checks, peak tracked live heap was
 15.2 MiB for lexical and 16.4 MiB for MaxSim. Both profiles reported zero
 tracked bytes at exit. No model or file loading was timed.
+
+## Scanner cursor and UTF-8 boundaries
+
+**Invariant and assumptions.** Both callers of
+[`next_word`](avidity/lib.blood) start at zero on valid UTF-8 after ASCII
+lowercasing. They pass back only the cursor from the same string. Each
+returned word must be nonempty, match the next run of word characters
+and advance past its first separator or to the byte length. Exhaustion
+must leave the cursor at that length, including repeated calls.
+
+The internal byte loop can cross a character one byte at a time. Only
+ASCII bytes can delimit words, so the byte before advancing past a
+separator and the byte immediately after it are both boundary offsets.
+A word begins at zero or after a separator. The other possible end is
+the string length. This explains both slices for reachable cursors.
+Arbitrary offsets inside a character are outside the caller contract.
+
+**Bounded conformance proved.** On beefmarchy with Blood 0.0.26
+(#9278c48e) and the unchanged scanner from 2f74eaf, the
+[verification test](avidity/scanner_tests.blood) explored every string
+of zero through four scalars from A, é, 猫, 🦆, comma and tab. This covers
+all four UTF-8 widths, adjacent separators, repeated words and a final
+word with no separator. Native and VM runs each exhausted 1,555 states
+and 1,554 edges. The oracle builds words from Unicode scalars, checks
+their boundary offsets and compares each real scanner result and cursor.
+A missing query term forces the real passage scan to exhaustion.
+Run `blood pkg fetch --frozen`, then `blood test avidity/scanner_tests.blood`
+with and without `--engine vm`. The [lock](package.lock) marks verify as
+test-only.
+
+Two disposable mutations failed the scanner invariant. Leaving the
+cursor on the delimiter while returning the right word failed after two
+edges. Dropping the final word failed after one. The accompanying
+[caller regression](avidity/scanner_tests.blood) follows
+[Fibril 0ebae26](https://github.com/phren0logy/blood-fibril/blob/0ebae2639d4c5d18cc10f6b300bf3cd49f65e0ed/fibril/ranker.blood)
+with CRLF paragraphs, nonconsecutive IDs, ASCII-only folding, an em dash,
+decomposed text and a punctuation-only query.
+
+**Open.** The alphabet and length are finite. Blood Oath 0.7.4 (BIR 32)
+still reports `UNKNOWN` for both slices. It proved the byte read alone.
+The [compiler identity caveat](#blood-oath-074) still applies.

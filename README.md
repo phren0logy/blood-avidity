@@ -10,8 +10,8 @@ language. Your program finds the passages and decides who may see them.
 Use invented text while trying it out.
 
 **Ordinary search matches words.** It needs no model, cannot read files or use
-the network, and the [library](avidity/package.blood) depends on no other
-package. An optional second step can reorder passages using numbers from a
+the network, and the [library](avidity/package.blood) has no runtime
+package dependencies. An optional second step can reorder passages using numbers from a
 language model that you run separately.
 
 ## Quick start
@@ -19,10 +19,11 @@ language model that you run separately.
 Use the newest [official Blood release](https://github.com/anomalyco/blood/releases),
 including prereleases, as your default. Check `blood --version` and put
 Clang 16 or later on your path. Both workspaces follow that default.
-From the root of this
-repository, run the [word search examples](avidity/lexical_tests.blood).
+From the repository root, fetch the [test dependency](package.lock) and
+run the [word search examples](avidity/lexical_tests.blood).
 
 ```sh
+blood pkg fetch --frozen
 blood test avidity/lexical_tests.blood
 ```
 
@@ -38,7 +39,8 @@ blood run workflow.main -- verify
 This tests both packages and looks for style problems. It also checks a
 [recorded exchange with a model program](workflow/readback.blood) and
 [repeats the festival experiments](docs/experiments.md#replay-the-lexical-experiments)
-in a temporary package. The root workspace has no dependencies to download.
+in a temporary package. Only the tests use Blood's `verify` package to
+[check word boundaries](CLAIMS.md#scanner-cursor-and-utf-8-boundaries).
 
 ## Try lexical search
 
