@@ -16,14 +16,27 @@ language model that you run separately.
 
 ## Quick start
 
-Use the newest [official Blood release](https://github.com/anomalyco/blood/releases),
-including prereleases, as your default. Check `blood --version` and put
-Clang 16 or later on your path. Both workspaces follow that default.
-From the repository root, fetch the [test dependency](package.lock) and
-run the [word search examples](avidity/lexical_tests.blood).
+To build Avidity or run the example, install Blood and Clang 16 or later.
+Follow Blood's [setup steps](https://github.com/anomalyco/blood#get-started)
+and check `blood --version`. Use the newest
+[official release](https://github.com/anomalyco/blood/releases), including
+prereleases, as your default.
+
+To rank your own passages, skip to [Try lexical search](#try-lexical-search).
+You can run that example without cloning this repository.
+
+To check or change Avidity itself, clone the repository and fetch the
+[test dependency](package.lock). The first fetch fills the local cache.
+If it changes the lockfile, the commands stop and show the diff.
+Otherwise the frozen fetch verifies the cached dependency before running
+the [word search tests](avidity/lexical_tests.blood).
 
 ```sh
-blood pkg fetch --frozen
+git clone https://github.com/phren0logy/blood-avidity.git &&
+cd blood-avidity &&
+blood pkg fetch &&
+git diff --exit-code HEAD -- package.lock &&
+blood pkg fetch --frozen &&
 blood test avidity/lexical_tests.blood
 ```
 
@@ -45,8 +58,8 @@ in a temporary package. Only the tests use Blood's `verify` package to
 ## Try lexical search
 
 “Lexical” means matching by words. This example is a complete program that uses
-a published version of the library. Start in a disposable directory outside
-this repository. The last command downloads Avidity.
+a published version of the library. You do not need a copy of this repository.
+Start in a disposable directory outside it. The last command downloads Avidity.
 
 ```sh
 blood new search_demo
