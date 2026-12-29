@@ -12,7 +12,9 @@ Three terms appear throughout.
 - **Affinity** is a separate Blood library that runs the model. Most checks here
   use invented numbers and need no model.
 
-Use a disposable checkout with Blood 0.0.26 and Clang 16+. Start with
+Use a disposable checkout with the newest official Blood release, including
+prereleases, and Clang 16+. Record `blood --version` with the results.
+Historical measurements identify the compiler used for that run. Start with
 [workspace verification](../README.md#quick-start) for local code.
 The [joint lab](../lab/interop/joint/package.blood) checks published Avidity
 and Affinity versions together. The [lexical replay](#replay-the-lexical-experiments)

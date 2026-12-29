@@ -84,7 +84,8 @@ use the same named refusals across routes. A plain function suffices today.
   or unknown outcomes must also exit nonzero.
 - **Skills.** Leave the vendored compiler skill intact. A project skill must
   link here, state its scope and approval steps, and exercise the actual
-  command or tool. Verify success, refusal and recovery on the pinned build
+  command or tool. Verify success, refusal and recovery with the newest
+  published Blood release, including prereleases, as the installed default
   whenever commands change. A skill grants no access.
 - **MCP.** Evaluate and pin the early `mcp` and `mcp.stdio` packages first.
   Enforce user-selected roots on the server. Return relative provenance,

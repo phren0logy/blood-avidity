@@ -6,12 +6,12 @@ Run `blood check` and `blood test` after edits (both auto-sync disk).
 
 For every change, including delegated work, establish behavior first with
 real callers, failure cases and integration checks. Then simplify using the
-pinned Blood guidance, existing types, packages and ownership boundaries.
+current Blood guidance, existing types, packages and ownership boundaries.
 Reverify behavior before optimizing. Compare speed and resource use on
 matched workloads with unchanged coverage. Keep the simpler design when
 measured gains do not justify the complexity.
 
-Read the [pinned Blood skill](.agents/skills/blood/SKILL.md) and
+Read the [release Blood skill](.agents/skills/blood/SKILL.md) and
 [design handoff](DESIGN.md). Keep ranking independent of the filesystem,
 network, application state and grants. Use invented passages and independent
 expected results. Start fresh after model changes. Avoid migrations and
@@ -22,9 +22,17 @@ finishing. It checks both packages, runs uncached tests and lints the code.
 It checks the worker recording and compares seven festival reports in a
 disposable package. Avidity ships a library. Add build steps for any future binaries.
 
-Start projects with `blood new`. Pin the compiler, commit its complete
-`share/skill` as `.agents/skills/blood/` with the upstream license and extend
-the generated AGENTS.md with the local skill link and these conventions.
+Before work and again before release, check the [official releases](https://github.com/anomalyco/blood/releases)
+including prereleases and run `blood update --check`. The updater can lag
+prereleases. Immediately install the newest published release as the default
+and confirm `blood --version` in both workspaces. Avoid branch snapshots,
+compiler pins and invocation overrides. Document any exceptional hold with
+its reason and removal condition. Keep dependency locks and proof evidence.
+
+Start projects with `blood new`. Remove generated compiler pins and commit
+the release's complete `share/skill` as `.agents/skills/blood/` with the
+upstream license. Extend the generated AGENTS.md with the local skill link
+and these conventions.
 
 ## Weftbook boundary
 
@@ -49,10 +57,11 @@ source, skill files and applicable dependency locks.
 
 ### Implementation and dependencies
 
-- Load the pinned Blood skill before planning, reviewing or editing. Prefer
-  the pinned guide when upstream instructions differ. Check `blood guide std`,
+- Load the matching release skill before planning, reviewing or editing.
+  Check `blood guide std`,
   `blood guide packages`, `blood guide style` and `blood guide testing` first.
-  Follow `blood guide upgrading` and refresh the skill and license on upgrades.
+  Follow `blood guide upgrading` except for compiler pinning. Replace the
+  skill and license from the release on upgrades. Never patch vendored files.
 - Use idiomatic Blood for implementation, dependencies, fixtures, generators,
   tests, process drills and automation. Only a compelling cryptography or
   security need can justify an exception. Before introducing one, document
@@ -85,9 +94,10 @@ source, skill files and applicable dependency locks.
   workflow. Require `assert_proved()` and finite exhaustion for bounded proofs.
   Assert known state and edge counts and review changes. Leave missing proofs,
   cutoffs and sampled runs open as proof gaps.
-- Use Blood Oath 0.7.4 (embedded Blood 0.0.26, BIR 32) for supported
-  pure contracts. Check `blood-oath --version` and the BIR version in
-  the verifier report. See [current proof gaps](CLAIMS.md#blood-oath-074)
+- Use Blood Oath for supported pure contracts. Compare `blood --version`,
+  `blood-oath --version`, compiler identities and the verifier's BIR version.
+  Record mismatches as proof gaps. Keep the current default compiler even
+  when Oath lags. See [current proof gaps](CLAIMS.md#blood-oath-074)
   and [matrix proof replay](CLAIMS.md#matrix-index-arithmetic).
   Treat `UNKNOWN` as an open obligation and retain runtime checks.
   Replay certificates against the same source. Include a failing negative

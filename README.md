@@ -16,9 +16,10 @@ language model that you run separately.
 
 ## Quick start
 
-You need [Blood 0.0.26](workspace.blood) and the Clang C compiler, version 16
-or later, on your path. Install Blood from its
-[releases](https://github.com/anomalyco/blood/releases). From the root of this
+Use the newest [official Blood release](https://github.com/anomalyco/blood/releases),
+including prereleases, as your default. Check `blood --version` and put
+Clang 16 or later on your path. Both workspaces follow that default.
+From the root of this
 repository, run the [word search examples](avidity/lexical_tests.blood).
 
 ```sh
