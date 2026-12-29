@@ -16,10 +16,15 @@ Avidity ranks the candidate pool before applying the display limit. It can
 score token vectors from Affinity or another compatible producer. Lexical
 search works without a model or an Affinity dependency.
 
-If we add a cross-encoder, Affinity will return a model score for each
-query–passage pair it receives. Avidity will decide which pairs to score,
-how to combine those scores with other signals and how to order the results.
-Cross-encoder inference and hybrid score fusion are future work.
+Affinity’s [MiniLM cross-encoder](https://github.com/phren0logy/blood-affinity/blob/940f96bb1fadf0c79fe906c9f10c094bc8b49812/lab/PAIR.md)
+returns a raw score and a passage clipping flag for one supported ASCII
+query–passage pair. Keep scoring failures distinct from zero scores.
+Avidity has no MiniLM ranking path. Compare it with MaxSim on the same
+candidate pool before choosing a ranking policy. Fibril’s [combined
+search](https://github.com/phren0logy/blood-fibril/blob/cc1ebce6c465bec93e65bf74725bf502f7d2117b/fibril/semantic.blood)
+adds ranks from two complete lists in the picker. Equal scores share
+a rank within each list. Avidity does not
+combine model scores.
 
 ## One call from the picker
 

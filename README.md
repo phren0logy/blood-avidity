@@ -4,11 +4,16 @@ Avidity is an experimental [Blood](https://github.com/anomalyco/blood)
 library for ranking supplied passages. **Ordinary search is lexical.**
 It needs no model, index, filesystem access or network access.
 
-[Fibril](https://github.com/phren0logy/blood-fibril) selects authorized
-passages and assigns request-local IDs. Avidity orders them before pagination.
-Fibril rechecks access and the whole source revision before showing evidence.
-[Affinity](https://github.com/phren0logy/blood-affinity) owns tokenization,
-model execution and numerical validation for optional experiments.
+[Fibril](https://github.com/phren0logy/blood-fibril) calls Avidity with
+authorized passages and request-local IDs. Avidity orders them before
+pagination. Fibril rechecks access and the whole source revision before
+showing evidence. The [library](avidity/package.blood) has no dependencies.
+
+Fibril’s optional [local worker](https://github.com/phren0logy/blood-fibril/blob/cc1ebce6c465bec93e65bf74725bf502f7d2117b/lab/worker/package.blood)
+and Avidity’s [joint lab](lab/interop/joint/package.blood)
+each pin Affinity and Avidity separately. Affinity produces token vectors.
+Avidity scores them with MaxSim. You can also supply compatible vectors
+from another encoder.
 See [how the Blood projects fit together](docs/blood-ecosystem.md).
 
 ## Quick start
