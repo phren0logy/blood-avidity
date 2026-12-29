@@ -1655,3 +1655,56 @@ Both builds allocated 15,566,512 cumulative bytes per four-term call
 on either input. Maximum benchmark RSS was 17.6 MiB before and 17.7 MiB
 after. Three-run release profiles with `--heap-live` each peaked at
 15.2 MiB with zero tracked bytes at exit.
+
+## Matched case-folding cost
+
+**Observed on 5418991.** The earlier accented benchmark held the question
+fixed. The new [paired benchmarks](lab/scaling.blood) require the label
+itself to match. Each of 32,768 passages starts with either Route or CAFÉ.
+The queries start with route or café followed by the same four terms.
+Both labels occupy five bytes. The test checks equal input lengths, the
+same five original IDs and scores of five, a shifted scope and a four-point
+control where the label misses. The returned text stays with the caller.
+[Fibril 7aed7c1](https://github.com/phren0logy/blood-fibril/blob/7aed7c1f333da18ac34fb037b8c96c76084b7ba9/fibril/search_tests.blood#L264-L282)
+checks the original preview at bytes 12–36 after folds that grow or shrink
+words and refuses the preview after a source edit.
+
+Use the [scaling package setup](#larger-synthetic-workloads) with the
+updated main.blood. On beefmarchy, Codex used Blood 0.0.26 #9278c48e
+on logical CPU 8. Run each profile before comparing the timed loops.
+
+```sh
+blood test
+blood run avidity.main -- ascii
+blood run avidity.main -- mixed
+blood profile avidity.main --release --runs 5 --heap-live -- ascii
+blood profile avidity.main --release --runs 5 --heap-live -- mixed
+blood bench -k pair_ --samples 11 --min-ms 25 --warmup-ms 30
+```
+
+The profiles include corpus construction and one search. They reported
+436 million instructions for ASCII and 664 million for mixed text.
+Median wall times were 31.71 and 35.00 ms. Both profiles peaked at
+17.6 MiB process RSS and 15.3 MiB tracked live heap with zero tracked
+bytes at exit. Search alone allocated 17,041,088 and 17,041,152 cumulative
+bytes respectively. The extra work was visible in instruction counts
+with little change in allocation.
+
+**Optimization inconclusive.** In a disposable copy, splitting out ASCII
+runs and lowercasing owned substrings raised mixed allocation to 42,731,392
+bytes. A second version used `std.bytes.find_non_ascii` and appended
+lowercase bytes directly. It matched the original allocation. We timed
+the original, second version, second version and original, excluding corpus
+construction. Original mixed medians were 27.02 and 23.30 ms versus
+26.69 and 25.00 ms. ASCII medians were 19.64 and 16.46 ms versus 17.02
+and 14.57 ms. Maximum benchmark RSS was 17.8 MiB for both. The second
+version's mixed profile took 44.50 ms despite a lower instruction count
+of 647 million. Host contention and the Clang 23.1.5 warning limit timing
+confidence. We retained the simpler byte loop. These passages have one
+accented letter each and do not represent dense multilingual text.
+
+**Coverage limit.** The paired assertions passed natively at 64 and
+32,768 passages. The VM exhausted its step budget at benchmark size.
+The same checks passed on the VM at 64 passages with
+`blood test --engine vm -k 'through scope changes'`. The large VM run
+remains inconclusive.

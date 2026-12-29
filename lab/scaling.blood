@@ -1,7 +1,7 @@
 namespace avidity
 
 // Eight interleaved maintenance routes. IDs sort numerically within the fixture.
-priv fn notes(n: u64) -> Vec<Passage> {
+priv fn routes(n: u64, label: str) -> Vec<Passage> {
     let topics = [
         "Copper valve replacement schedule. West pump station winter inspection checklist and repair estimate.",
         "Check the valve on the kitchen radiator. The replacement parts will arrive next Monday.",
@@ -16,11 +16,13 @@ priv fn notes(n: u64) -> Vec<Passage> {
     for i in 0..n {
         let topic = topics[i % 8]
         let route = i / 8
-        let text = "Route $route. $topic The afternoon team will meet at the depot to collect supplies and sign out equipment. Please leave a dated copy of the completed form in the office for the next shift. Record any unexpected delays in the daily log and notify the supervisor before leaving."
+        let text = "$label $route. $topic The afternoon team will meet at the depot to collect supplies and sign out equipment. Please leave a dated copy of the completed form in the office for the next shift. Record any unexpected delays in the daily log and notify the supervisor before leaving."
         corpus.push(Passage { id: "p${10000 + i}", text: move text })
     }
     move corpus
 }
+
+priv fn notes(n: u64) -> Vec<Passage> { routes(n, "Route") }
 
 priv const SHORT: str = "copper"
 priv const MEDIUM: str = "copper valve replacement schedule"
@@ -62,13 +64,29 @@ priv fn measure(mut b: std.perf.Bencher, n: u64, query: str) -> u64 {
 }
 
 // Preserve every match and score while exercising non-ASCII text on every route.
-priv fn accented() -> Vec<Passage> {
-    let corpus = notes(32768)
-    for i in 0..corpus.len() {
-        corpus[i].text = corpus[i].text.replace("Route", "CAFÉ")
-    }
-    move corpus
+priv fn accented() -> Vec<Passage> { routes(32768, "CAFÉ") }
+
+priv const PLAIN: str = "route copper valve replacement schedule"
+priv const MIXED: str = "café copper valve replacement schedule"
+
+priv fn check_pair(n: u64) needs { std.r#test.Asserts } fails { InputError } {
+    let a = notes(n)
+    let b = routes(n, "CAFÉ")
+    assert PLAIN.len() == MIXED.len()
+    for i in 0..a.len() { assert a[i].text.len() == b[i].text.len() }
+    let hits = lexical(PLAIN, 5, a)?
+    assert correct(hits, 0, 5)
+    assert lexical(MIXED, 5, b)? == hits
+    assert correct(lexical(MIXED, 5, b[17..])?, 24, 5)
+    assert correct(lexical(PLAIN, 5, b)?, 0, 4)
+    assert b[0].text.starts_with("CAFÉ 0.") && b[0].id == "p10000"
 }
+
+test "paired labels preserve IDs and text through scope changes" { check_pair(64)? }
+test "paired labels preserve IDs and text at benchmark size" { check_pair(32768)? }
+
+pub fn bench_pair_ascii(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768, PLAIN) }
+pub fn bench_pair_mixed(mut b: std.perf.Bencher) -> u64 { measure_notes(mut b, accented(), MIXED) }
 
 test "accented context leaves all five medium query winners intact" {
     assert correct(lexical(MEDIUM, 5, accented())?, 0, 4)
@@ -91,7 +109,19 @@ pub fn bench_32768_short(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768,
 pub fn bench_32768_medium(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768, MEDIUM) }
 pub fn bench_32768_long(mut b: std.perf.Bencher) -> u64 { measure(mut b, 32768, LONG) }
 
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    if !args.is_empty() {
+        if args != ["ascii"] && args != ["mixed"] { return 2 }
+        let corpus = if args[0] == "ascii" { notes(32768) } else { accented() }
+        let query = if args[0] == "ascii" { PLAIN } else { MIXED }
+        let before = std.perf.heap_bytes()
+        let hits = lexical(query, 5, corpus) ?? { return 1 }
+        let bytes = std.perf.heap_bytes() - before
+        if !correct(hits, 0, 5) { return 1 }
+        std.sys.Stdio.write_out("$bytes\n")?
+        return 0
+    }
     let corpus = notes(32768)
     let sizes: Vec<u64> = [64, 512, 4096, 32768]
     for n in sizes {
