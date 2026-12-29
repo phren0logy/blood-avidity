@@ -4,6 +4,13 @@ Run `blood check` and `blood test` after edits (both auto-sync disk).
 
 ## Avidity workflow
 
+For every change, including delegated work, establish behavior first with
+real callers, failure cases and integration checks. Then simplify using the
+pinned Blood guidance, existing types, packages and ownership boundaries.
+Reverify behavior before optimizing. Compare speed and resource use on
+matched workloads with unchanged coverage. Keep the simpler design when
+measured gains do not justify the complexity.
+
 Read the [pinned Blood skill](.agents/skills/blood/SKILL.md) and
 [design handoff](DESIGN.md). Keep ranking independent of the filesystem,
 network, application state and grants. Use invented passages and independent

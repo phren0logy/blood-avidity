@@ -827,3 +827,16 @@ document truncation. As an ASCII control 4090 sevens retain 4091 positions.
 This example establishes reachability of two full windows. It gives no
 global maximum or inference time. Fibril owns the 180-second deadline and
 [lexical recovery checks](https://github.com/phren0logy/blood-fibril/blob/5c053419cd6e93a71fdad2cdf71d96d251e7d262/CLAIMS.md#held-arrows-and-optional-worker-on-67946b2-plus-this-change).
+
+### Four-thread upgrade comparison · observed
+
+The Fibril 2329cc9 caller trial used Affinity acf8e09 and Avidity 425325b
+with four worker threads. Its complete log matched the a1f4c2b capture
+byte for byte. The same replay accepted that log before and after replacing
+the fixture's repetition loop with Blood 0.0.26 `std.text.repeat`. The
+short queries provide no full-window latency bound.
+
+The separate lexical comparator cleanup after a1f4c2b preserves descending
+score and ascending ID. [Public search tests](avidity/lexical_tests.blood)
+passed before and after for a higher score at limit one and the tied IDs
+p1, p10 and p100. The worker used its existing library pin.

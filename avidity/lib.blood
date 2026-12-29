@@ -1,21 +1,5 @@
 namespace avidity
 
-// Higher scores come first. Equal scores use the opaque passage ID.
-priv fn precedes(score: u64, id: str, other_score: u64, other_id: str) -> bool {
-    score > other_score || (score == other_score && id < other_id)
-}
-
-test "a higher score wins even when its ID sorts later" {
-    assert precedes(2, "p3", 1, "p1")
-    assert !precedes(1, "p1", 2, "p3")
-}
-
-test "equal scores use ascending passage IDs" {
-    assert precedes(1, "p1", 1, "p3")
-    assert !precedes(1, "p3", 1, "p1")
-    assert !precedes(1, "p1", 1, "p1")
-}
-
 pub struct Passage {
     pub id: str
     pub text: str
@@ -98,9 +82,9 @@ pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { 
         }
     }
     hits.sort_by { a, b =>
-        if precedes(a.score, a.id, b.score, b.id) { .Less }
-        else if precedes(b.score, b.id, a.score, a.id) { .Greater }
-        else { .Equal }
+        if a.score > b.score { .Less }
+        else if a.score < b.score { .Greater }
+        else { a.id.cmp(b.id) }
     }
     if hits.len() > limit { hits.truncate(limit) }
     move hits

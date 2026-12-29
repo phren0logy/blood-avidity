@@ -99,3 +99,13 @@ test "more than 64 distinct terms count once each across adjacent passages" {
     ]
     assert lexical(query, 4, items)? == [hit("w", 130), hit("z", 130), hit("y", 5), hit("x", 2)]
 }
+
+test "a later ID wins at the cutoff with a higher score" {
+    let items = [passage("p1", "sink"), passage("p3", "sink drain")]
+    assert lexical("sink drain", 1, items)? == [hit("p3", 2)]
+}
+
+test "equal scores place an ID before its longer extensions" {
+    let items = [passage("p10", "sink"), passage("p1", "sink"), passage("p100", "sink")]
+    assert lexical("sink", 3, items)? == [hit("p1", 1), hit("p10", 1), hit("p100", 1)]
+}
