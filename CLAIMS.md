@@ -557,6 +557,13 @@ still called the removed private helper `precedes`. With the local
 tests passed and all seven reports matched the recorded bytes. Production
 ranking is unchanged.
 
+The [verification workflow](workflow/main.blood) now runs the replay on
+every `verify`. In a disposable workspace based on 8ab147e with Blood
+0.0.26 (#9278c48e), adding a line to the last expected report produced
+exit 1 and named `lab/rotations.csv`. An unknown argument returned 2.
+Restoring the report allowed all seven comparisons to pass. This checks
+the recorded examples only. The replay never loads the repair fixture.
+
 ## First model trial · open
 
 The [protocol](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)

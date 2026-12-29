@@ -19,7 +19,8 @@ compatibility shims.
 
 Run `blood run workflow.main -- verify` at the workspace root before
 finishing. It checks both packages, runs uncached tests and lints the code.
-Avidity ships a library. Add build steps for any future binaries.
+It also verifies the festival replay in a disposable package and compares
+seven reports. Avidity ships a library. Add build steps for any future binaries.
 
 Start projects with `blood new`. Pin the compiler, commit its complete
 `share/skill` as `.agents/skills/blood/` with the upstream license and extend

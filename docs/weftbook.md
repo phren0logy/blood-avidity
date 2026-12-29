@@ -55,7 +55,9 @@ delivery or independent review.
   have no file or network access. They validate inputs but cannot verify a
   grant, revision, attribution or status. Keep this policy outside scoring.
 - The [workflow](../workflow/main.blood) accepts only `verify` and invokes
-  fixed Blood checks in a trusted checkout. The standalone lab reports use
+  fixed Blood checks in a trusted checkout. It copies only named source files
+  into a disposable replay package and compares seven fixed report paths.
+  The standalone lab reports use
   invented data. The [joint lab](../lab/interop/joint/main.blood) uses fixed
   local assets for model modes, the recorded fixture for Unicode replay,
   and the selected archive, judgment file and trusted digest for grading.

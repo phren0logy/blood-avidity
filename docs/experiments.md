@@ -145,32 +145,22 @@ recorded digest. The synthetic digest above applies only to synthetic data.
 
 ## Replay the lexical experiments
 
-Use Bash from the current repository root with a fresh default Blood store.
-The [policy replay](../lab/policies/report.blood) runs outside the workspace.
-Renaming the test files makes their helpers available to the report.
-It excludes the repair reserve. A successful comparison prints no
-differences against the [recorded results](../CLAIMS.md#festival-baseline--observed).
+From the repository root, run the same command as the quick start.
 
-```bash
-(
-set -e
-root=$PWD
-tmp=$(mktemp -d)
-blood new "$tmp/replay" --name avidity
-cp avidity/lib.blood "$tmp/replay/main.blood"
-cp avidity/{garden,ferry,museum,recall,reserve,lexical,expansion}_tests.blood lab/policies/*.blood "$tmp/replay/"
-cd "$tmp/replay"
-for file in *_tests.blood; do mv "$file" "${file%_tests.blood}_fixture.blood"; done
-blood check
-BLOOD_NO_VERDICT_CACHE=1 blood test
-blood lint
-blood run avidity.main > festival.txt
-blood run avidity.main -- grade > festival.csv
-blood run avidity.main -- filter > festival-filter.csv
-blood run avidity.main -- weight > festival-weight.csv
-blood run avidity.main -- alternatives > festival-alternatives.csv
-blood run avidity.main -- expand > expansion.csv
-blood run avidity.main -- rotate > rotations.csv
-for file in festival.txt *.csv; do cmp "$file" "$root/lab/$file"; done
-)
+```sh
+blood run workflow.main -- verify
 ```
+
+After checking the workspace, the [workflow](../workflow/main.blood)
+copies the current lexical scorer, selected invented fixtures and
+[policy experiments](../lab/policies/report.blood) into a temporary Blood
+package. The replay uses a separate store and excludes the repair reserve.
+It checks, tests and lints the package, then compares all seven reports
+with the [recorded results](../CLAIMS.md#policy-separation--observed).
+Success ends with `All seven festival reports match.`
+
+If a comparison fails, inspect the named file and the change to the scorer,
+fixture or policy. The workflow leaves the recorded reports untouched.
+Revert the unintended change or review the new behavior before updating
+any expectations. A report match checks reproducibility on these examples
+and says nothing about independent model quality.
