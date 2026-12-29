@@ -1,52 +1,44 @@
 namespace joint
 
-// Only the invented fixture's ASCII handles and the exact raw_orders layout.
-// Rebuild the restricted order from the full one rather than trusting two scores.
+// Recompute membership from the fixed source revision. Only the full vector
+// scores must come from the archive. Compare every line before grading.
 priv fn replay(raw: str, questions: [Prompt]) -> str fails { TrialError } {
     let lines = raw.trim().split("\n")
     if lines.len() != 3 * questions.len() { fail .Incomplete }
     let batch: Vec<Ranking> = []
     let docs = notes()
+    let keys = question_indices(questions)?
     for i in 0..questions.len() {
         let header = lines[3*i].split(" ")
         if header.len() < 2 { fail .InvalidArchive }
         let id = header[0]
-        let lexical: Vec<avidity.Hit> = []
+        let index = keys.remove(id) ?? { fail .InvalidQuestion }
+        let lexical = avidity.lexical(questions[index].text, docs.len(), docs) ?? { fail .InvalidArchive }
+        let pool: Set<str> = Set.new()
+        for h in lexical {
+            if pool.len() == 5 { break }
+            pool.insert(h.id.clone())
+        }
         let full: Vec<avidity.MaxSimHit> = []
         let restricted: Vec<avidity.MaxSimHit> = []
-        let pool: Set<str> = Set.new()
-        for offset in [0u64, 2] {
-            let fields = lines[3*i+offset].replace("=", " ").split(" ")
-            let remaining: Set<str> = Set.new()
-            for d in docs { remaining.insert(d.id.clone()) }
-            for j in 2..fields.len() {
-                let pair = fields[j].split(":")
-                if pair.len() != 2 || !remaining.remove(pair[0]) { fail .InvalidArchive }
-                if offset == 0 {
-                    let score = std.num.parse_u64(pair[1]) ?? { fail .InvalidArchive }
-                    if score == 0 { fail .InvalidArchive }
-                    if !lexical.is_empty() {
-                        let prev = lexical[lexical.len()-1]
-                        if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
-                    }
-                    if lexical.len() < 5 { pool.insert(pair[0].clone()) }
-                    lexical.push(overlap(pair[0], score))
-                } else {
-                    let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidArchive }
-                    if !score.is_finite() { fail .InvalidArchive }
-                    if !full.is_empty() {
-                        let prev = full[full.len()-1]
-                        if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
-                    }
-                    full.push(signed(pair[0], score))
-                    if pool.contains(pair[0]) { restricted.push(signed(pair[0], score)) }
-                }
+        let fields = lines[3*i+2].replace("=", " ").split(" ")
+        let remaining: Set<str> = Set.new()
+        for d in docs { remaining.insert(d.id.clone()) }
+        for j in 2..fields.len() {
+            let pair = fields[j].split(":")
+            if pair.len() != 2 || !remaining.remove(pair[0]) { fail .InvalidArchive }
+            let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidArchive }
+            if !score.is_finite() { fail .InvalidArchive }
+            if !full.is_empty() {
+                let prev = full[full.len()-1]
+                if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
             }
+            full.push(signed(pair[0], score))
+            if pool.contains(pair[0]) { restricted.push(signed(pair[0], score)) }
         }
         if full.len() != docs.len() { fail .Incomplete }
         batch.push(Ranking { question: id.clone(), lexical: move lexical, full: move full, restricted: move restricted })
     }
-    // Also checks row IDs, lengths, tie markers and the complete restricted order.
     if raw_orders(batch, questions.len())? != raw { fail .InvalidArchive }
     grade_batch(batch, questions)?
 }
@@ -75,6 +67,7 @@ test "identical orders can have different judgments and a target can repeat" {
     control.question = "Q3"
     let raw = raw_orders([batch[0].clone(), move control, batch[1].clone()], 3)?
     let q = prompts()
+    q[2].text = q[0].text.clone()
     q[2].target = .None
     q[1].target = .Some("B")
     let grades = replay(raw, [q[2].clone(), q[1].clone(), q[0].clone()])?
@@ -82,4 +75,14 @@ test "identical orders can have different judgments and a target can repeat" {
     assert grades.contains("Q1,B,2,2,1,1\nQ3,-,2,0,0,0\nQ2,B,0,0,0,1\n")
     assert grades.contains("questions=2 controls=1")
     assert grades.contains("up=1 down=0 unchanged=0 absent=1")
+}
+
+test "replay refuses a substituted lexical pool before returning any grades" {
+    let q = prompts()
+    let raw = raw_orders(synthetic_rankings()?, 3)?
+    let before = replay(raw, q)?
+    let swapped = raw.replace("Q1 ", "temp ").replace("Q2 ", "Q1 ").replace("temp ", "Q2 ")
+    assert (try replay(swapped, q)) is .Err(.InvalidArchive)
+    assert (try replay(raw.replace("A:1=B:1", "A:2 B:1"), q)) is .Err(.InvalidArchive)
+    assert replay(raw, q)? == before
 }

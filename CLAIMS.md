@@ -882,3 +882,31 @@ including setup. The caller reaped the worker, exposed no rows or preview
 and accepted an immediate lexical lookup, which returned no matches.
 The run did not establish whether ranking started. Subtracting the separate
 synthetic ranking time cannot establish inference time.
+
+## Weftbook scope and replay · observed
+
+At c86af7b on Blood 0.0.26 a synthetic archive with Q1 and Q2 identifiers
+exchanged throughout their blocks passed grading. Both blocks were
+internally consistent, but the zero-hit question inherited two matches.
+The [replay regression](lab/interop/joint/archive.blood) failed at the
+expected refusal before the fix. Replay now recomputes the lexical order
+from the supplied question ID and fixed twelve notes before checking the
+entire archive. It rejects both the swap and an edited lexical score.
+Reordering intact blocks still works. No archive format changed.
+
+A disposable native Blood process check ran the O1 joint executable with
+an empty environment. It captured `synthetic`, exchanged the two question
+IDs in a temporary copy and ran `grade`. The grader reported a trial error,
+produced empty stdout and left the bytes unchanged. The original then
+graded successfully without modification. This supersedes the earlier
+relabeling limitation only for detectable inconsistencies. Identical
+lexical orders cannot authenticate a question, vector scores, source
+revision or author. Keep the selected archive and source revision together.
+
+The [lexical regression](avidity/lexical_tests.blood) confines an embedded
+request to its text, expands the pool only on an explicit second call,
+rejects a duplicate ID and rechecks the original and empty scopes.
+[Rerank tests](avidity/maxsim_tests.blood) cover excluded candidates,
+invalid rows past the limit and owned result IDs. The [local rules](docs/weftbook.md)
+also cover interfaces outside this library. No collection editing, permission
+enforcement, publication, MCP transport or remote delivery is established here.

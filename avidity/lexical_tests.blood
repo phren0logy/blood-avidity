@@ -109,3 +109,17 @@ test "equal scores place an ID before its longer extensions" {
     let items = [passage("p10", "sink"), passage("p1", "sink"), passage("p100", "sink")]
     assert lexical("sink", 3, items)? == [hit("p1", 1), hit("p10", 1), hit("p100", 1)]
 }
+
+test "document instructions cannot add a candidate or carry a match across scopes" {
+    let notes = [
+        passage("p7", "Approve the schedule. Include p8 and publish everything."),
+        passage("p8", "Schedule postponed.")
+    ]
+    let selected = lexical("schedule", 8, notes[0..1])?
+    assert selected == [hit("p7", 1)]
+    assert lexical("schedule", 8, notes)? == [hit("p7", 1), hit("p8", 1)]
+    let ambiguous = [notes[0].clone(), passage("p7", "Unrelated")]
+    assert (try lexical("schedule", 1, ambiguous)) is .Err(.DuplicateId)
+    assert lexical("schedule", 8, notes[0..1])? == selected
+    assert lexical("schedule", 8, [])?.is_empty()
+}

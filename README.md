@@ -11,6 +11,9 @@ read and displays the results. Avidity ranks only those passages.
 [Affinity](https://github.com/phren0logy/blood-affinity) can load a model
 and supply vectors for the optional reranking step.
 
+See the [Weftbook integration rules](docs/weftbook.md) before passing results
+to another person, tool or device.
+
 ## What works today
 
 - [`lexical`](avidity/lib.blood) counts distinct query terms present in
@@ -64,6 +67,10 @@ blood new search_demo
 cd search_demo
 blood pkg add github:phren0logy/blood-avidity@425325bea4d0bc9102f62062579c7acbea3fbea2 --path avidity
 ```
+
+These invented passages form the entire selected scope. In an application,
+keep the mapping from each ID to the relative source, whole-file revision
+and passage range outside Avidity. Recheck it before displaying source text.
 
 Replace the generated `main.blood` with this example.
 
@@ -238,8 +245,10 @@ synthetic scores and writes only the ordered IDs, scores and tie markers.
 For the optional CPU run, replace `synthetic` with `archive` and use a
 fresh output path. Keep the original archive with the exact source
 revision. The grader joins each three-line block to its development
-judgment by question ID. It preserves block order and rejects incomplete,
-duplicate or unknown questions. Use the raw archive alone as input.
+judgment by question ID. It rebuilds lexical membership and scores from
+the fixed questions and notes, preserves block order and rejects incomplete,
+duplicate or unknown questions. On rejection, keep the original archive
+and check its revision and scope before retrying. Use only the raw archive.
 The default combined report includes timings and grades and cannot be
 replayed as an archive.
 
