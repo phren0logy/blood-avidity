@@ -799,3 +799,31 @@ target. Swapping the first two judgments preserves every aggregate count.
 The exact-row regression passed. A disposable mutation using the batch
 index instead of the matched question index compiled and failed that
 specific row assertion.
+
+## Scoped Unicode worker replay · observed
+
+Blood 0.0.26 #9278c48e, Fibril [947e240](https://github.com/phren0logy/blood-fibril/blob/947e2401ee9ce2e7af09009fcf5bdbeab031837d/fibril/semantic.blood),
+Avidity 425325b and Affinity f964c39. The [lab check](lab/interop/joint/unicode.blood)
+replays the [captured worker output](lab/interop/nfc-readback.txt) for two
+invented queries. Run the [tokenizer-only exercise](README.md#replay-the-unicode-worker-check).
+It assumes the captured run used the stated catalogue and assets.
+
+Both files were granted. Only b.md carried the home tag. The untagged
+a.md contained “café withheld” and consumed p1. Neither request nor
+response contained p1. For both spellings of café, p2 and p3 tied at
+2.136215285078994 and appeared in ascending ID order. The bicycle shed
+passage p4 scored 1.794974440802931. The previews preserved the original
+bytes at [8..13), [24..30) and [40..52), including the five-byte composed
+and six-byte decomposed spellings. Substituting p1 for p2 or shortening
+the second range fails the comparison. This checks the recorded scope,
+ordering and readback. General authorization and model parity remain open.
+
+A separate invented request fits the 4096-byte pipe exactly. Each of two
+paragraphs contains 455 copies of U+1D160. The query contains 111 copies
+followed by U+0F81. The query takes 447 bytes, each body 1820 and framing
+nine. The cached 7bba8e7 tokenizer retained 1005 query positions and 4096
+per document including role prefixes. Adding a digit to one body triggers
+document truncation. As an ASCII control 4090 sevens retain 4091 positions.
+This example establishes reachability of two full windows. It gives no
+global maximum or inference time. Fibril owns the 180-second deadline and
+[lexical recovery checks](https://github.com/phren0logy/blood-fibril/blob/5c053419cd6e93a71fdad2cdf71d96d251e7d262/CLAIMS.md#held-arrows-and-optional-worker-on-67946b2-plus-this-change).

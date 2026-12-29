@@ -17,12 +17,21 @@ pub fn main() fails {
             std.sys.Stdio.write_out(replay(raw, prompts())?)?
             return
         }
-        if !args.is_empty() && args != ["archive"] { fail .InvalidArchive }
+        if !args.is_empty() && args != ["archive"] && args != ["unicode"] { fail .InvalidArchive }
         let home = std.sys.Env.var("HOME") ?? ""
         assert !home.is_empty()
         let root = "$home/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed"
         let start = std.sys.Clock.now()
         let tokenizer = std.sys.Fs.read("$root/tokenizer.json")?
+        if args == ["unicode"] {
+            let log = std.sys.Fs.read_text("nfc-readback.txt")?
+            assert matches_readback(log)
+            assert !matches_readback(log.replace("p2 ", "p1 "))
+            assert !matches_readback(log.replace("24..30", "24..29"))
+            check_dimensions(affinity.Late.load(tokenizer)?)?
+            std.sys.Stdio.write_out("NFC readback passed. Query 1005 rows, two documents of 4096 rows each.\n")?
+            return
+        }
         let dense = std.sys.Fs.read("$root/1_Dense/model.safetensors")?
         let base = std.sys.Fs.read("$root/model.safetensors")?
         let model = affinity.LateCpu.load(move base, move dense, tokenizer)?

@@ -155,6 +155,19 @@ blood lint
 When changing either [pin](lab/interop/joint/package.blood), regenerate the
 lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
 
+### Replay the Unicode worker check
+
+From `lab/interop`, use the cached `tokenizer.json` at the path below.
+This [replay](CLAIMS.md#scoped-unicode-worker-replay--observed) checks the
+recorded scoped requests, scores and previews, then counts tokens for an
+exactly 4096-byte request. It loads no weights and runs no inference.
+
+```sh
+mkdir -p .blood
+blood build joint.main --opt 1 -o .blood/paraphrases
+.blood/paraphrases unicode
+```
+
 ### Optional real CPU exercise
 
 The [native program](lab/interop/joint/main.blood) uses three invented ASCII
