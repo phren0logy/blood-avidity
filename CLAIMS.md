@@ -670,7 +670,7 @@ Fibril accepted a supplied one-row reply and read back the original body.
 One extra byte caused refusal before ranking. A separate word lookup still
 found a passage. That lookup earns no credit for the refused model request.
 
-The [lab report](lab/interop/joint/delivery.blood) takes a trusted list of
+The [lab report](lab/avidity_delivery_tests.blood) takes a trusted list of
 answerable request IDs and one caller observation per ID. Assuming the
 delivered row is a top-five hit for this arithmetic example, the result is
 `delivered_five all=1/2 accepted=1/1 refused=1`. An accepted miss stays in
@@ -683,6 +683,31 @@ The example uses no new relevance judgments or inference. The ranking
 archive cannot reveal requests that never reached the ranker. The lab
 does not collect live delivery events, verify caller classifications or
 establish product recall. The completed repair trial remains closed.
+
+## Picker delivery · observed
+
+On changes over 36d4885 with Blood 0.0.26 (#9278c48e), the
+[native drill](docs/experiments.md#check-picker-delivery) exercised
+[Fibril 79ececa](https://github.com/phren0logy/blood-fibril/blob/79ececa115f8541aa242e6c4590ced30f4761279/fibril/semantic.blood)
+with MemFs and supplied local replies. The same report now runs beside
+the picker so its tests can check actual preview contents. The ranking
+library and worker protocol did not change.
+
+Of six invented requests, the 4,096-byte case returned the expected body.
+The 4,097-byte case refused before dispatch. An unknown reply ID, a newer
+lookup, revocation and a source edit each prevented delivery after
+acceptance. These four failures remain in both denominators. The newer
+lookup retained its own preview without giving the stale job credit.
+The report counted 1/6 overall and 1/5 accepted. A separate eight-passage
+case returned both tied fifth and sixth previews but counted one top-five
+hit in two attempts. These are fault scenarios, not measured failure rates.
+
+All four native picker tests passed. The VM refused the host-dependent
+picker test. The separate joint lab passed 28 tests on each engine and
+the compiled grader drill passed. No live worker, desktop rendering,
+private study material or inference was involved. The
+[fresh comparison](DESIGN.md#fresh-eight-note-comparison-protocol)
+requires separate authorization.
 
 ## Invented trial evaluator · observed
 

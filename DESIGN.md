@@ -210,6 +210,37 @@ unanswered controls and refusal reasons. A lab ranking cannot determine
 eligibility, grant status or delivery. The [delivery report](CLAIMS.md#refused-and-accepted-requests--observed)
 uses caller observations separately from the [eight-note ranking check](CLAIMS.md#paired-top-five-and-source-freeze--observed).
 
+## Fresh eight-note comparison protocol
+
+Freeze one eligible tag containing eight short, single-passage invented
+notes in source order, 50 distinct answerable paraphrases with one target
+each and 10 unanswered controls. Keep all material under independent custody.
+Use Fibril 79ececa framing. Remove the tag and trim the query. Count its
+UTF-8 bytes plus LF, then each of p1 through p8, a space, the single-line
+body and LF. The limit is 4,096 bytes per complete request. Bind the exact
+tag, grant map and revisions separately from the [source header](lab/interop/joint/archive.blood),
+which binds ordered IDs and bodies and sorted question ID and text pairs.
+Freeze the judgments independently before any ranking. The ranking process
+receives no labels. Require separate user authorization before inference.
+
+Use the [locked lab](lab/interop/package.lock) with Avidity 425325b,
+Affinity 7dcfbbc, the same 0.6B CPU settings and role checks as the
+[first trial](CLAIMS.md#first-model-trial), and fresh vectors. Reject
+unsupported or truncated inputs, invalid scores, incomplete or changed
+scopes and failed runs as a whole. No substitutions, retries or tuning.
+Freeze the full label-free archive before independent verification and
+grading. Do not inspect author records or publish individual results.
+
+The primary measure is the paired change in displayed top-five recall
+across the 50 answers, lexical versus full MaxSim on identical notes.
+Require at least five more gains than losses for the numerical criterion.
+Report both hits, both misses, target ties spanning fifth, unique and
+displayed firsts, and lexical-shortlist movement separately. Break out
+offers on the ten controls. Use ascending bytewise IDs for exact ties.
+No threshold or abstention rule is inferred. Report caller delivery only
+with separately observed outcomes. The numerical result alone cannot meet
+the disclosure and lifecycle requirements for adoption.
+
 ## Borrowed producer inputs
 
 The optional [joint adapter](lab/interop/joint/axes.blood) takes views of Affinity's

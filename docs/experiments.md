@@ -115,10 +115,8 @@ onto older rankings or substitute a new digest to bypass a mismatch.
 
 ### Check grader refusals
 
-For the separate [delivery denominator example](../CLAIMS.md#refused-and-accepted-requests--observed),
-run `blood test -k 'refused requests'` and `blood test -k 'absent denominators'`
-in the joint lab. These tests supply caller outcomes. The archive grader
-below checks complete rankings only.
+The archive grader checks complete rankings only. The separate
+[picker drill](#check-picker-delivery) also counts requests refused before ranking.
 
 The [native drill](../lab/grade_tests.blood) requires nonzero exit, a
 diagnostic on stderr, empty stdout and unchanged inputs for eight invalid
@@ -201,3 +199,31 @@ fixture or policy. The workflow leaves the recorded reports untouched.
 Revert the unintended change or review the new behavior before updating
 any expectations. A report match checks reproducibility on these examples
 and says nothing about independent model quality.
+
+## Check picker delivery
+
+From Avidity's root with a sibling Fibril checkout and cached dependencies,
+run the [native tests](../lab/avidity_delivery_tests.blood) in a disposable
+export. Only invented notes and supplied worker replies enter this check.
+The picker uses MemFs. The VM refuses the host effects in these tests.
+
+```sh
+set -eo pipefail
+tmp=$(mktemp -d)
+git -C ../blood-fibril archive 79ececa115f8541aa242e6c4590ced30f4761279 \
+  workspace.blood package.lock fibril workflow cli desktop online | tar -x -C "$tmp"
+cp lab/avidity_delivery_tests.blood "$tmp/fibril/"
+(
+  cd "$tmp"
+  export BLOOD_NO_VERDICT_CACHE=1
+  blood pkg fetch --frozen --offline
+  blood check
+  blood test -k 'picker delivery'
+  blood test -k 'refused requests'
+  blood test -k 'absent denominators'
+  blood lint
+)
+```
+
+See the [observations](../CLAIMS.md#picker-delivery--observed) for how a
+post-acceptance failure differs from a refusal.
