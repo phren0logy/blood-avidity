@@ -1,43 +1,49 @@
 # Avidity
 
-Avidity is an experimental [Blood](https://github.com/anomalyco/blood)
-library for ranking supplied passages. **Ordinary search is lexical.**
-It needs no model, index, filesystem access or network access.
+Avidity puts passages of text in order of how well they match a question.
+Give each passage a unique identifier (ID) for this search. Avidity returns
+the matching IDs and their scores, best first.
 
-[Fibril](https://github.com/phren0logy/blood-fibril) calls Avidity with
-authorized passages and request-local IDs. Avidity orders them before
-pagination. Fibril rechecks access and the whole source revision before
-showing evidence. The [library](avidity/package.blood) has no dependencies.
+It is an experimental library for programmers using
+[Blood](https://github.com/anomalyco/blood), an early-stage programming
+language. Your program finds the passages and decides who may see them.
+Use invented text while trying it out.
 
-Fibril’s optional [local worker](https://github.com/phren0logy/blood-fibril/blob/cc1ebce6c465bec93e65bf74725bf502f7d2117b/lab/worker/package.blood)
-and Avidity’s [joint lab](lab/interop/joint/package.blood)
-each pin Affinity and Avidity separately. Affinity produces token vectors.
-Avidity scores them with MaxSim. You can also supply compatible vectors
-from another encoder.
-See [how the Blood projects fit together](docs/blood-ecosystem.md).
+**Ordinary search matches words.** It needs no model, cannot read files or use
+the network, and the [library](avidity/package.blood) depends on no other
+package. An optional second step can reorder passages using numbers from a
+language model that you run separately.
 
 ## Quick start
 
-From the workspace root with [Blood 0.0.26](workspace.blood) and Clang 16+
-on your path, run the [lexical examples](avidity/lexical_tests.blood) and
-then the [workspace checks](workflow/main.blood).
+You need [Blood 0.0.26](workspace.blood) and the Clang C compiler, version 16
+or later, on your path. Install Blood from its
+[releases](https://github.com/anomalyco/blood/releases). From the root of this
+repository, run the [word search examples](avidity/lexical_tests.blood).
 
 ```sh
 blood test avidity/lexical_tests.blood
+```
+
+The last line should report `passed=16 failed=0`. The examples check, for
+instance, that `sink` finds “Sink!” and misses “sinking”.
+
+To check the two workspace packages, run the [workflow](workflow/main.blood).
+
+```sh
 blood run workflow.main -- verify
 ```
 
-The examples check that `sink` finds “Sink!” and misses “sinking”. They
-also cover a duplicate ID beyond the result limit and a fresh request
-after filtering. The workflow checks both packages, runs uncached tests
-and lints them. It checks the [recorded worker exchange](workflow/readback.blood)
-and [replays the festival experiments](docs/experiments.md#replay-the-lexical-experiments)
-in a temporary package. The root workspace has no dependencies to fetch.
+This tests both packages and looks for style problems. It also checks a
+[recorded exchange with a model program](workflow/readback.blood) and
+[repeats the festival experiments](docs/experiments.md#replay-the-lexical-experiments)
+in a temporary package. The root workspace has no dependencies to download.
 
 ## Try lexical search
 
-For a standalone caller, start in a disposable directory outside this
-checkout. This example uses a published revision of the library.
+“Lexical” means matching by words. This example is a complete program that uses
+a published version of the library. Start in a disposable directory outside
+this repository. The last command downloads Avidity.
 
 ```sh
 blood new search_demo
@@ -45,8 +51,8 @@ cd search_demo
 blood pkg add github:phren0logy/blood-avidity@425325bea4d0bc9102f62062579c7acbea3fbea2 --path avidity
 ```
 
-Replace the generated `main.blood` with this caller. The three invented
-passages are the entire selection.
+Replace the generated `main.blood` with this. The three invented passages are
+all that Avidity will see.
 
 ```blood
 namespace search_demo
@@ -79,60 +85,91 @@ p2 3
 p1 1
 ```
 
-[`lexical`](avidity/lib.blood) counts distinct whole query terms after ASCII
-case folding and splitting on ASCII whitespace and punctuation. Repeated
-words score once. Only positive scores appear, highest first. Equal scores
-use ascending bytewise ID order. The limit applies last.
+Passage `p2` contains all three words of the question. `p1` contains one.
+`p3` is missing because “sinking” is a different word.
+
+[`lexical`](avidity/lib.blood) splits text at ASCII whitespace and punctuation and
+ignores the case of ASCII letters. Each word of the question counts once, however
+often it appears. Passages with no matching word are left out. Equal scores are
+ordered by ID, comparing bytes. The limit applies last.
 
 ## Handle a miss or refusal
 
-- **No hits.** Keep the selection unchanged. Report that no terms matched
-  within that selection. A miss cannot rule out an answer.
-- **Stale result.** Keep each ID mapped to its relative source, revision
-  and passage range. Discard results if the mapping, scope or access changed.
-  Start a new request with freshly authorized passages.
-- **Invalid request.** A zero limit, empty ID or duplicate ID rejects the
+- **No hits.** Say that no words matched in the passages you searched. This
+  does not show that the answer is absent. Do not widen the selection to compensate.
+- **The source changed.** Your program must remember which file, version and
+  range each ID stands for. If any of these changed, or access did, discard the
+  results and start again with passages the user may still see.
+- **Invalid request.** A zero limit, an empty ID or a duplicate ID rejects the
   whole call. Fix the input and retry. See the [contract](DESIGN.md#lexical-v1-contract).
 
-Follow the [Weftbook rules](docs/weftbook.md) before displaying or sharing
-results. Keep drafts and disputed claims out of current answers. A stable
-source needs a separate, explicit decision to support a claim of approval.
+A high score means the words match. It does not mean the passage is correct,
+current or approved. The [rules for showing and sharing results](docs/weftbook.md)
+cover drafts and disputed claims. They come from Weftbook, a separate set of
+rules for shared notes. You do not need its repository.
 
-## Optional reranking and evidence
+## Reorder results with a model
 
-[`maxsim` and `rerank`](avidity/maxsim.blood) use supplied token vectors.
-[Bound the pool](DESIGN.md#supported-opt-in-reranking) before scoring.
-Signed scores include zero and negatives. On a vector error, discard the
-result and rebuild compatible inputs. Lexical search remains available
-as a separate call.
+This step is optional. Some language models turn each piece of a text into a
+**vector**, a list of numbers. [`maxsim` and `rerank`](avidity/maxsim.blood)
+compare the vectors of a question with those of each passage. For every piece
+of the question, MaxSim takes its best match in the passage and adds these up.
 
-Reranking cannot recover a passage missing from the pool. The lab compares
-orders within the first five lexical hits. Fibril’s read-only desktop picker
-offers a separate **Local model** action. Its experimental
-[worker](CLAIMS.md#scoped-unicode-worker-replay--observed) sees the query
-and text of all eligible passages under one tag, even with no lexical match.
-It refuses more than eight passages or 4096 bytes of input.
+Avidity does not run a model. You supply the vectors, and both sides must come
+from the same model setup. [Affinity](https://github.com/phren0logy/blood-affinity)
+is a separate Blood library that can produce them. This repository's
+[joint lab](lab/interop/joint/package.blood) shows the two together.
 
-Start the picker with `--worker ABSOLUTE_PATH` and `--notes` grants, then
-use Ctrl+Enter on `#tag words` to request Local MaxSim. Fibril checks access
-before sending passages, showing results and previewing a source. Enter
-requests lexical search. A miss or failure never switches modes automatically.
+- [Limit how many passages you score](DESIGN.md#supported-opt-in-reranking).
+- Scores can be zero or negative, and those passages are kept.
+- If a vector is invalid, discard the result and rebuild the inputs. Word
+  search is a separate call and still works.
+- Reordering cannot bring back a passage that was never in the list.
 
-On [50 invented festival questions](CLAIMS.md#festival-baseline--observed),
-lexical search placed 23 targets in the first five. [Changing only the
-IDs](CLAIMS.md#expansion-cost-and-id-sensitivity--observed) moved that
-count between 22 and 32.
+### What the trials found
 
-On [12 invented repair questions](CLAIMS.md#first-model-trial), MaxSim
-reranking raised first-place matches from **7 to 10**. The lexical pool
-missed two targets, which reranking could not recover. All six unanswered
-controls returned results. An independent custodian graded the rankings,
-but the judgments were already public and the ranking team had received
-them. This small trial leaves lexical search as the default.
+Word search remains the default. The trials are small and use invented text.
 
-Use the [experiment guide](docs/experiments.md) to replay development
-results and test grader refusals. The [upstream comparison](CLAIMS.md#independent-final-row-scoring--observed)
-covers one input pair.
+| Trial | Result |
+| --- | --- |
+| [50 festival questions](CLAIMS.md#festival-baseline--observed) | Word search put 23 of the wanted passages in the first five. [Changing only the IDs](CLAIMS.md#expansion-cost-and-id-sensitivity--observed) moved that between 22 and 32, because IDs settle ties. |
+| [12 repair questions](CLAIMS.md#first-model-trial) | Reordering raised the number in first place from **7 to 10**. Two wanted passages were not in the list to reorder. |
+| Six questions with no answer, in the same trial | Every one still returned results. A result does not mean there is an answer. |
+
+An independent custodian graded the repair trial. The answers were already
+public and the ranking team had received them, so it was not a blind test. The
+[upstream comparison](CLAIMS.md#independent-final-row-scoring--observed) found
+that two ways of computing MaxSim gave the same score on vectors from the
+original model for one pair of texts.
+
+To repeat the development results and test the grader's refusals, use the
+[experiment guide](docs/experiments.md).
+
+## Where other projects fit
+
+Avidity does not need any other project. One application uses it now.
+
+[Fibril](https://github.com/phren0logy/blood-fibril) is a catalogue that tags
+files and searches notes the user allows. It gives Avidity permitted passages
+under temporary IDs. It checks access and the whole source file again before
+showing a result.
+
+For [local search in Fibril’s picker](https://github.com/phren0logy/blood-fibril/blob/962cd6a/docs/picker.md#optional-local-search),
+start the picker with `--worker ABSOLUTE_PATH` and name the allowed files
+with `--notes`. Type `#tag words` and check that **Local model** is selected.
+Press Ctrl+Enter on Linux or Command+Return on macOS. Online and combined
+searches also send the question and passage text to the configured service.
+
+The local program receives the question and all permitted passages under
+that tag, even those that share no word with it. The picker rejects requests
+over eight passages or 4,096 bytes before sending them. Press Enter or Return
+to search by words. A miss or failure never switches methods automatically.
+Fibril's [Blood version of that program](https://github.com/phren0logy/blood-fibril/blob/cc1ebce6c465bec93e65bf74725bf502f7d2117b/lab/worker/package.blood)
+uses Affinity and Avidity. See the [recorded check](CLAIMS.md#scoped-unicode-worker-replay--observed).
+
+See [how the five Blood projects fit together](docs/blood-ecosystem.md), the
+[design](DESIGN.md), the [evidence and its limits](CLAIMS.md) and the
+[contributor instructions](AGENTS.md).
 
 ## License
 

@@ -1,9 +1,21 @@
 # Reproduce Avidity experiments
 
+Avidity is a library that puts passages in order of how well they match a
+question. This guide is for people who want to repeat its published results.
+To use the library, start with the [README example](../README.md#try-lexical-search).
+
+Three terms appear throughout.
+
+- **Lexical** search matches whole words.
+- **MaxSim** compares lists of numbers, called vectors, that a language model
+  produced. It adds up the best match for each part of the question.
+- **Affinity** is a separate Blood library that runs the model. Most checks here
+  use invented numbers and need no model.
+
 Use a disposable checkout with Blood 0.0.26 and Clang 16+. Start with
 [workspace verification](../README.md#quick-start) for local code.
 The [joint lab](../lab/interop/joint/package.blood) checks published Avidity
-and Affinity pins. The [lexical replay](#replay-the-lexical-experiments)
+and Affinity versions together. The [lexical replay](#replay-the-lexical-experiments)
 reproduces the festival reports. Both use invented examples.
 
 **These commands exercise development data only.** The public grading CLI

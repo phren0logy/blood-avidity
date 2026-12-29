@@ -1,5 +1,9 @@
 # Weftbook and Avidity
 
+Weftbook is a separate set of rules for people and programs that share notes.
+Its repository needs permission to open, so the rules this project follows are
+written out here.
+
 Reviewed 2026-12-28 against Weftbook `b0c6064c14b4818dc93c0b4a5410d8f5e20a59bb`.
 These project rules apply to people and agents at every change and release.
 Use the same boundaries for examples, documentation, handoffs and automation.
