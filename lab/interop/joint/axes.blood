@@ -156,3 +156,26 @@ test "the joint tokenizer composes accents but keeps post-Unicode-9 letters sepa
         assert old.ids.len() == 9 && newer.ids.len() == 5
     }
 }
+
+test "a scoped worker pool keeps all eight negative hits on a lexical miss" {
+    let q = input(.Query, [0, 1], [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "axes-v1", 4, "q")?
+    let one = input(.Document, [0], [-0.5, 0.5, 0.5, 0.5], "axes-v1", 4, "d")?
+    let two = input(.Document, [0], [-1.0, 0.0, 0.0, 0.0], "axes-v1", 4, "d")?
+    let docs: Vec<avidity.Passage> = []
+    for id in ["p9", "p8", "p7", "p6", "p5", "p4", "p2", "p10"] {
+        docs.push(avidity.Passage { id: id.clone(), text: "pond" })
+    }
+    assert avidity.lexical("ducks", 8, docs)?.is_empty()
+    let pool: Vec<avidity.Candidate> = []
+    for i in 0..docs.len() {
+        if docs[i].id == "p10" || docs[i].id == "p2" { pool.push(paired(docs[i], one)) }
+        else { pool.push(paired(docs[i], two)) }
+    }
+    let order = ["p10", "p2", "p4", "p5", "p6", "p7", "p8", "p9"]
+    let hits = avidity.rerank(borrowed(q), 8, pool)?
+    assert hits.len() == 8
+    for i in 0..hits.len() {
+        assert hits[i].id == order[i]
+        assert hits[i].score == if i < 2 { -1.0 } else { -2.0 }
+    }
+}

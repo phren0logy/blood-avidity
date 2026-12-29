@@ -816,9 +816,9 @@ specific row assertion.
 ## Scoped Unicode worker replay · observed
 
 Blood 0.0.26 #9278c48e, Fibril [947e240](https://github.com/phren0logy/blood-fibril/blob/947e2401ee9ce2e7af09009fcf5bdbeab031837d/fibril/semantic.blood),
-Avidity 425325b and Affinity f964c39. The [lab check](lab/interop/joint/unicode.blood)
+Avidity 425325b and Affinity f964c39. The [native check](lab/readback_tests.blood)
 replays the [captured worker output](lab/interop/nfc-readback.txt) for two
-invented queries. Run the [tokenizer-only exercise](docs/experiments.md#replay-the-unicode-worker-check).
+invented queries. Run the [native tests](docs/experiments.md#check-grader-refusals).
 It assumes the captured run used the stated catalogue and assets.
 
 Both files were granted. Only b.md carried the home tag. The untagged
@@ -831,7 +831,8 @@ and six-byte decomposed spellings. Substituting p1 for p2 or shortening
 the second range fails the comparison. This checks the recorded scope,
 ordering and readback. General authorization and model parity remain open.
 
-A separate invented request fits the 4096-byte pipe exactly. Each of two
+A separate [tokenizer exercise](docs/experiments.md#replay-the-unicode-worker-check)
+fits the 4096-byte pipe exactly. Each of two
 paragraphs contains 455 copies of U+1D160. The query contains 111 copies
 followed by U+0F81. The query takes 447 bytes, each body 1820 and framing
 nine. The cached 7bba8e7 tokenizer retained 1005 query positions and 4096
@@ -1061,3 +1062,20 @@ answerable pool counts. The [process drill](lab/grade_tests.blood) checks
 the compiled development report against the same frozen archive digest.
 These observations cover report formatting and counting on synthetic data.
 Independent upstream capture and import remain unverified.
+
+## Complete worker recording and scoped scores · observed locally
+
+At 00c8679 on Blood 0.0.26 (#9278c48e), the previous comparison accepted
+an extra line containing withheld p1 before the first request. The
+[native regression](lab/readback_tests.blood) checks the entire saved
+recording, rejecting added prefix or suffix text, changed IDs, a shorter
+preview range and a failed run summary. This checks one historical fixture.
+It cannot authenticate the run or establish the behavior of a live picker.
+
+For the eight-passage case described by Fibril f01daf6, the
+[joint test](lab/interop/joint/axes.blood) uses Avidity 425325b and Affinity
+f964c39. All eight invented passages miss lexical search. With supplied
+vectors and two identical query rows, p10 and p2 tie at −1 in that order.
+The other six tie at −2. The result contains each selected ID exactly once.
+This tests ranking only. Fibril owns request limits, reply validation and
+access checks. No inference or model quality measurement is involved.

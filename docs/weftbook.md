@@ -59,13 +59,15 @@ delivery or independent review.
   into a disposable replay package and compares seven fixed report paths.
   The standalone lab reports use
   invented data. The [joint lab](../lab/interop/joint/main.blood) uses fixed
-  local assets for model modes, the recorded fixture for Unicode replay,
+  local assets for model modes, a local tokenizer for Unicode dimensions,
   and the selected archive, judgment file and trusted digest for grading.
   Obtain the digest independently of the submitted archive. Run from the stated
   directory with trusted paths. Never derive command arguments from note
   text. A successful replay checks consistency, not authorship or delivery.
   The [grader drill](experiments.md#check-grader-refusals) requires nonzero
   exit, a diagnostic on stderr, empty stdout and unchanged input on refusal.
+  The [worker recording test](../lab/readback_tests.blood) checks the
+  complete invented transcript, including text outside the result rows.
   Discard failed output and check the source revision before retrying.
 
 Avidity has no project-owned skill, MCP server or collection writer. Add

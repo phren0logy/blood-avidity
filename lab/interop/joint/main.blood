@@ -30,12 +30,8 @@ pub fn main() fails {
         let start = std.sys.Clock.now()
         let tokenizer = std.sys.Fs.read("$root/tokenizer.json")?
         if args == ["unicode"] {
-            let log = std.sys.Fs.read_text("nfc-readback.txt")?
-            assert matches_readback(log)
-            assert !matches_readback(log.replace("p2 ", "p1 "))
-            assert !matches_readback(log.replace("24..30", "24..29"))
             check_dimensions(affinity.Late.load(tokenizer)?)?
-            std.sys.Stdio.write_out("NFC readback passed. Query 1005 rows, two documents of 4096 rows each.\n")?
+            std.sys.Stdio.write_out("Token counts checked. Query 1005 rows, two documents of 4096 rows each.\n")?
             return
         }
         let dense = std.sys.Fs.read("$root/1_Dense/model.safetensors")?
