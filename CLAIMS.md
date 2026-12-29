@@ -1366,3 +1366,10 @@ of p2. Restoring the original scorer passed the uncached workflow with
 the repair fixture excluded. The [Fibril consumer at 818c8a3](https://github.com/phren0logy/blood-fibril/blob/818c8a319058b0523e0f52a9538e168bf6b15a27/fibril/rerank.blood)
 checks descending F64 scores and requires ascending IDs only for exact
 ties. Its Avidity pin bd86cf8 has the same arithmetic and comparator.
+
+Fibril ran the same witness on 818c8a3 plus a local regression with
+`blood test fibril -k "agree in 32 bits"`. The first page showed p2
+without an equality notice. The [worker reply reader](https://github.com/phren0logy/blood-fibril/blob/818c8a319058b0523e0f52a9538e168bf6b15a27/fibril/semantic.blood)
+preserved both scores exactly, rejected reversed order and gave p2 and p1
+hybrid rank positions 1 and 2 respectively. This exercised the consumer
+with supplied scores. The ONNX worker did not run.
