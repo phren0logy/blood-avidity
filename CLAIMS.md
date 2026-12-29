@@ -913,6 +913,32 @@ and the focused Unicode preview test. The earlier timeout used a different
 measurement boundary. These runs establish neither a speedup nor a time
 bound for two distinct documents or the complete picker.
 
+### Two distinct worker inputs · single reported run
+
+Fibril 9440e29 ran a disposable worker with Affinity 7acff29 and Avidity
+425325b on shared beefmarchy, Blood 0.0.26 `--opt 1 --symbols`, four
+threads and nice 19. Changing only the last scalar of p2 from U+1D160
+to U+1D161 kept the wire at 4096 bytes. Avidity’s tokenizer-only check
+found 1005 query positions and 4096 positions in each distinct document,
+all untruncated. The standalone worker exited successfully in 141.690 s
+under a 180 s deadline. It returned p1 at 964.161186786858 followed by
+p2 at 964.0759290230809. Fibril reported exact previews at [0..1820)
+and [1822..3642), refusal after revocation and rejection of a same-size edit.
+
+Avidity independently checked the captured bytes, scores, empty stderr,
+exit status and binary in disposable Blood checks without repeating inference.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Worker | `52cd842a26737022382a79a33efbcad211aaea9fc228c3472da325fff95b18e1` |
+| Request | `3d77a738ceaf119a817f480775638ad631669a62fb9ac895ee91269bcd296800` |
+| Reply | `5b40aa40b428a7abbc90d7ffb6e9f09a8ac9d1cf11c8ee032e713d0d0d4fa840` |
+
+Fibril reported a different digest for a frozen rebuild in another
+directory. This timing applies only to the binary above. It establishes
+neither reproducible builds nor a picker deadline guarantee. The earlier
+duplicate run used different inputs, compiler settings and Affinity code.
+
 ## Weftbook scope and replay · observed
 
 At c86af7b on Blood 0.0.26 a synthetic archive with Q1 and Q2 identifiers
