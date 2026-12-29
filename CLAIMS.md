@@ -99,7 +99,7 @@ passed frozen fetch, 40 uncached tests, eight VM seeds, lint, build and
 the kitchen session with replay. Scripted responses remain test-only.
 
 For already constructed embeddings, adapting two inputs and scoring should
-require no new heap storage or buffer copies. The [borrowed adapter](lab/interop/joint/axes_tests.blood)
+require no new heap storage or buffer copies. The [borrowed adapter](lab/interop/joint/axes.blood)
 uses a private zero-budget wrapper around both operations. With Blood 0.0.26,
 20 uncached tests passed including both joint tests, also under explicit
 native execution. In a disposable negative control, materializing the query
@@ -216,7 +216,7 @@ first frozen encoder comparison. This public reserve is not confidential.
 
 At f2e3418 the lab pinned Avidity 71e9a10, Affinity
 9e4fc3c and transitive regex 5e39bf1 as test-only dependencies. On Blood
-0.0.26 the [three tests](lab/interop/joint/axes_tests.blood) passed with a
+0.0.26 the [three tests](lab/interop/joint/axes.blood) passed with a
 frozen fetch in a clean clone. The root workflow passed 27 uncached tests
 without changing its manifest. Both checks returned zero lint findings.
 
@@ -275,7 +275,7 @@ with an unaffected compiler. These measurements exclude Fibril and I/O.
 
 ## Position ownership and pin refresh · observed
 
-The [lab](lab/interop/joint/axes_tests.blood) consumes each tokenizer position
+The [lab](lab/interop/joint/axes.blood) consumes each tokenizer position
 vector after checking it. No second owner needs those buffers. The updated
 [lock](lab/interop/package.lock) pairs Avidity a85528d with Affinity 9e4fc3c.
 The clean clone passed frozen fetch and all three joint tests under both
@@ -323,7 +323,7 @@ failed on the missing Affinity receipt. [Ordinary fetch](README.md#optional-affi
 verified three dependencies without changing the tracked lock. Frozen fetch
 then succeeded. The earlier clean-clone runs did not establish cold bootstrap.
 
-The [joint lab](lab/interop/joint/axes_tests.blood) uses fixed document
+The [joint lab](lab/interop/joint/axes.blood) uses fixed document
 components from [Affinity's miniature oracle](https://github.com/phren0logy/blood-affinity/blob/1149f7cd327e1f3fab6863ebf506e6d832d8f1ba/affinity/layer_tests.blood).
 For positive axes the best x and y sum to 1.4396305057040799. Opposite axes
 select the negated minima and sum to −0.5730921140074873. The 1.2e−7
@@ -504,7 +504,7 @@ synthetic. Avidity cannot recover documents omitted from the caller's pool.
 Public revision bd86cf8 passed 53 uncached tests and zero lint findings.
 A separate scratch clone on macOS 27.4 arm64, Blood 0.0.26 (#26b18274),
 passed three rerank cases and the dynamic pool case on both VM and native.
-The [joint lab](lab/interop/joint/axes_tests.blood) pins that consumer and
+The [joint lab](lab/interop/joint/axes.blood) pins that consumer and
 Affinity e7e4291. In rerank-toy-v1, ASCII tokenization and projection of
 invented hidden rows yield signed scores −1, 1 and 2 for x!y, x and xy.
 The last document wins at limit one. A fourth v2 document rejects the
@@ -561,7 +561,7 @@ repair rankings or measured model quality are claimed.
 ## Invented trial evaluator · observed
 
 Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The
-[lab tests](lab/interop/joint/trial_tests.blood) exercise the proposed
+[lab tests](lab/interop/joint/trial.blood) exercise the proposed
 metrics on five invented questions with one target each and two controls.
 The small pool included 3/5 targets. Both orders had 2/5 unique firsts,
 including one singleton win. One target rose, one fell, one stayed and
@@ -592,7 +592,7 @@ kept the lock unchanged and passed all nine tests on native and VM.
 
 ## Paraphrase development set · observed before CPU scoring
 
-The [invented notes and prompts](lab/interop/joint/paraphrase_tests.blood)
+The [invented notes and prompts](lab/interop/joint/paraphrase.blood)
 are independent of the sealed repair reserve. Each query has one intended
 target among 12 notes. On Blood 0.0.26 with Avidity bd86cf8 and Affinity
 e7e4291, the lexical pool of up to five has the following contents.
@@ -612,7 +612,7 @@ the same query and unchanged, untruncated document embeddings in both calls.
 
 ## Real CPU paraphrase exercise · observed
 
-The [opt-in native test](lab/interop/cpu_tests.blood) used the examples
+The [original native test](https://github.com/phren0logy/blood-avidity/blob/ba49a0683927d5c9e6aa9f878628477019a38299/lab/interop/cpu_tests.blood) used the examples
 frozen at 4b6d589, Avidity bd86cf8, Affinity 1678ff1 and the pinned
 `pplx-embed-v2-late-0.6b` assets at 7bba8e7. One Linux x86-64 development
 run on beefmarchy used Blood 0.0.26 (#9278c48e). Each input used its own
@@ -646,3 +646,39 @@ The separate lexical check passed with invalid assets. A fresh clone with
 the candidate lock and empty package cache verified the three dependencies
 and passed 11 regular lab tests on native and VM. External runtime parity
 and the separate repair evaluation remain open.
+
+## Optimized CPU replay · observed
+
+The [optional executable](lab/interop/joint/main.blood) replaces the
+copy-in test so the compiler optimization level is explicit. Blood
+0.0.26 (#9278c48e) supports `--opt 1` on builds. The test command offers
+development or release, and Clang 23.1.5 warns about higher optimization
+levels. The root library still has no dependencies or host capabilities.
+
+On Linux x86-64, a fresh checkout with the updated lock and an empty
+package cache verified Avidity bd86cf8 and Affinity c40f436. The regular
+lab passed all 11 tests on native and VM. With an empty home directory
+the executable failed with IoError before printing ranks. With the
+authorized local files, loading took 2.418 s and encoding 12 notes took
+4.826 s. The [frozen examples](lab/interop/joint/paraphrase.blood) were
+unchanged from 4b6d589.
+
+| Target | Lexical | Same pool | Full set | Query encoding | Comparison |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B | 2 | 1 | 1 | 418 ms | 54 µs |
+| C | absent | absent | 1 | 492 ms | 51 µs |
+| E | 1 | 1 | 1 | 481 ms | 53 µs |
+
+The displayed ranks agree with the earlier development run. Both the
+compiler settings and encoder changed. For a controlled comparison see
+[Affinity's matched profiling](https://github.com/phren0logy/blood-affinity/blob/c40f43623eb8076db9d64ec2e3baad842ae20454/CLAIMS.md#observed--four-row-cpu-projection).
+These observations do not establish a speedup for the application.
+
+## Scoped consumer exercise · consumer-reported
+
+[Fibril 47d9b8e](https://github.com/phren0logy/blood-fibril/blob/47d9b8e5a133a218fe8956d598550e2e05db7439/lab/README.md)
+reported that its optional worker received only the two authorized travel
+notes out of 12 and ranked C first for the luggage query. Lexical search
+remained available. Fibril discarded delayed results after revocation and
+supersession. This used Avidity ba49a06 and Affinity 1678ff1. The caller
+owns authorization and display checks.

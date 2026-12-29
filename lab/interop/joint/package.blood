@@ -1,9 +1,9 @@
 Package {
     name: "joint"
     version: "0.1.0"
-    caps: []
-    test_caps: [.Fs, .Env, .Stdio, .Clock]
-    test_deps: [
+    entry: "joint.main"
+    caps: [.Fs, .Env, .Stdio, .Clock]
+    deps: [
         Dep {
             name: "avidity"
             source: .Git {
@@ -16,7 +16,7 @@ Package {
             name: "affinity"
             source: .Git {
                 url: "https://github.com/phren0logy/blood-affinity.git"
-                rev: "1678ff154814ccca0fce9e22df198182f50bb532"
+                rev: "c40f43623eb8076db9d64ec2e3baad842ae20454"
                 path: "affinity"
             }
         }

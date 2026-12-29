@@ -19,10 +19,10 @@ and supply vectors for the optional reranking step.
 - [`maxsim` and `rerank`](avidity/maxsim.blood) score one document or a
   bounded pool. For each query token, MaxSim finds its best document token
   match and sums those scores. Negative matches count.
-- The [integration tests](lab/interop/joint/axes_tests.blood) exercise
+- The [integration tests](lab/interop/joint/axes.blood) exercise
   Affinity tokenization and projection with invented vectors. They verify
   the winning document and rejection of incompatible embeddings. The
-  [trial evaluator](lab/interop/joint/trial_tests.blood) separately checks
+  [trial evaluator](lab/interop/joint/trial.blood) separately checks
   whether retrieval found the target and whether reranking moved it up.
 
 ## What the experiments showed
@@ -136,9 +136,9 @@ The root has no package dependencies or lockfile. It needs no package fetch.
 
 ## Optional Affinity integration
 
-The [joint lab](lab/interop/joint/axes_tests.blood) checks two published
+The [joint lab](lab/interop/joint/axes.blood) checks two published
 revisions. Its [lock](lab/interop/package.lock) includes Affinity and regex
-only as test dependencies. Root verification stays independent.
+only in this lab. Root verification stays independent.
 On a cold cache, ordinary fetch obtains the provenance receipts needed by
 frozen fetch. Stop if the tracked lock changes. If you set `BLOOD_DB`,
 use a separate store for the lab because each store belongs to one workspace.
@@ -157,7 +157,7 @@ lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
 
 ### Optional real CPU exercise
 
-The [native test](lab/interop/cpu_tests.blood) uses three invented ASCII
+The [native program](lab/interop/joint/main.blood) uses three invented ASCII
 queries and 12 notes. It reranks the lexical candidates and separately
 searches the complete set of 12. The latter is an explicitly supplied
 scope. An empty lexical result never grants access to more documents.
@@ -165,30 +165,24 @@ scope. An empty lexical result never grants access to more documents.
 Run only with authorized local copies of `tokenizer.json`,
 `model.safetensors` and `1_Dense/model.safetensors` under
 `$HOME/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed/`.
-Affinity checks all three files before encoding. The test downloads
+Affinity checks all three files before encoding. The program downloads
 nothing and reports errors instead of substituting lexical results.
 The regular lab tests need none of these files.
 
-After fetching the lab dependencies, run from the repository root.
-The temporary workspace keeps the model test out of normal test discovery.
+After the checks above, stay in `lab/interop`. Build with explicit
+optimization level 1 to avoid the Clang 23.1.5 warning at levels 2 and 3.
 
 ```sh
-(
-set -e
-tmp=$(mktemp -d)
-cp -R lab/interop/joint lab/interop/workspace.blood lab/interop/package.lock "$tmp/"
-cp lab/interop/cpu_tests.blood "$tmp/joint/"
-cd "$tmp"
-blood pkg fetch --frozen
-BLOOD_NO_VERDICT_CACHE=1 blood test --engine native --timeout 1200 --show-output -k 'pinned CPU reranking'
-)
+mkdir -p .blood
+blood build joint.main --opt 1 -o .blood/paraphrases
+.blood/paraphrases
 ```
 
-In the [measured run](CLAIMS.md#real-cpu-paraphrase-exercise--observed),
+In the [optimized run](CLAIMS.md#optimized-cpu-replay--observed),
 the bike repair note rose from second to first and the cafe note stayed
 first. The luggage query had no lexical matches. Searching all 12 notes
 separately ranked luggage storage first. Encoding the 12 notes took about
-67 seconds and each query took 6–11 seconds on the development machine.
+4.83 seconds and each query took 0.42–0.49 seconds on the shared test machine.
 
 Ranks start at one. Zero means the target was absent. Only changes from
 `lexical` to `restricted` measure movement within an identical candidate

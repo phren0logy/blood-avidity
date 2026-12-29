@@ -196,7 +196,7 @@ errors. Compare exact scans first. Keep model weights out of verification.
 
 ## Borrowed producer inputs
 
-The optional [joint adapter](lab/interop/joint/axes_tests.blood) takes views of Affinity's
+The optional [joint adapter](lab/interop/joint/axes.blood) takes views of Affinity's
 matrix values, retained positions and identity strings. It translates the
 role enum and copies scalar metadata. Both embeddings stay live through
 `maxsim`. Validation still runs on each pair because callers can
@@ -459,7 +459,7 @@ questions with one eligible target ID each and six controls with no target.
 Freeze complete rankings before joining judgments. Count questions once,
 including repeated targets. Keep controls out of answerable denominators.
 
-The [lab evaluator](lab/interop/joint/trial_tests.blood) consumes trusted
+The [lab evaluator](lab/interop/joint/trial.blood) consumes trusted
 complete results from both scorers. MaxSim scores each document independently
 of its neighbors. Restricting the full order to the lexical pool therefore
 gives the same order as a second scoring pass with those IDs. Compare

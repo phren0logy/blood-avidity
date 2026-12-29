@@ -1,8 +1,11 @@
 namespace joint
 
-// Copy into joint/ only for an explicit native run in a disposable checkout.
-// No downloads, no model assets in the repository, no application inputs.
-test "pinned CPU reranking of invented paraphrases" {
+// Explicit opt-in only. No application data, model downloads or automatic fallback.
+pub fn main() fails {
+    std.sys.IoError, affinity.AssetError, affinity.TensorError, affinity.TokenError,
+    affinity.MatrixError, affinity.GateError, affinity.EmbeddingError,
+    affinity.ProjectionError, avidity.InputError, avidity.VectorError
+} {
     provide { std.sys.Host } {
         let home = std.sys.Env.var("HOME") ?? ""
         assert !home.is_empty()
