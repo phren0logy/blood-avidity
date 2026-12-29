@@ -1739,3 +1739,36 @@ with zero tracked live bytes at exit. Host load varied and Blood warned
 about Clang 23.1.5 loop vectorization at release optimization levels.
 These samples justify investigating scan cost. They establish neither a
 specific bottleneck nor a general multilingual slowdown.
+
+### Where the extra instructions go · sampled
+
+With the same inputs, host, CPU, compiler and warning as above, the
+[stage probes](lab/scaling.blood) call the private helpers from
+[the unchanged ranker](avidity/lib.blood) at `7d5896c`. Run
+`blood profile avidity.main --release --runs 5 --heap-live -- dense fold`
+with each density and stage below. Each row includes the preceding work.
+The build probe consumes passage lengths, fold consumes folded lengths and
+first bytes, and words also sums every token length. The only complete
+matches end on the last word, so the scanner covers the same text.
+
+| Cumulative stage | Sparse, million instructions | Dense, million instructions | Extra, millions |
+| --- | ---: | ---: | ---: |
+| build | 40.60 | 40.60 | 0 |
+| fold | 292.41 | 849.06 | 556.65 |
+| words | 553.57 | ~1,423 | ~869 |
+| Full search from the previous profiles | 617.82 | ~1,487 | ~869 |
+
+About 64% of the additional instructions appear in `fold_terms` and
+36% in the second pass through `next_word`. The difference is already
+visible before query lookup and sorting. In a disposable negative control
+only, replacing `out.push_char(std.text.fold_char(decoded.c))` with
+`out.push_char(decoded.c)` reduced the fold totals to 274.12 and 526.42
+million. That change removed about 304 million of the extra instructions
+and broke the expected hit count (10 instead of 20). The remaining
+252 million in the fold gap include decoding and writing the scalars.
+
+The probes measure whole processes with different observable outputs.
+Subtraction estimates the cost of stages, including compiler effects.
+Line sampling was unavailable because the host lacked perf. No production
+code changed. Any future optimization must retain case folding, the scoped
+tie order and the caller's original excerpt positions.
