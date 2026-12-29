@@ -15,9 +15,12 @@ pub fn main() fails {
             std.sys.Stdio.write_out(raw_orders(synthetic_rankings(docs, q)?, q, docs)?)?
             return
         }
-        if args.len() == 2 && args[0] == "grade" {
+        if args.len() == 4 && args[0] == "grade" {
             let raw = std.sys.Fs.read_text(args[1])?
-            std.sys.Stdio.write_out(replay(notes(), raw, prompts())?)?
+            let freeze = development_freeze(args[3])
+            if digest(raw) != freeze.orders { fail .FreezeMismatch }
+            let key = std.sys.Fs.read_text(args[2])?
+            std.sys.Stdio.write_out(grade_frozen(notes(), prompts(), raw, key, freeze)?)?
             return
         }
         if !args.is_empty() && args != ["archive"] && args != ["unicode"] { fail .InvalidArchive }
@@ -75,7 +78,6 @@ pub fn main() fails {
         let report = raw_orders(batch, questions, docs)?
         if !args.is_empty() { std.sys.Stdio.write_out(report)?; return }
         report.push(timings)
-        report.push(grade_batch(batch, questions)?)
         std.sys.Stdio.write_out(report)?
     }
 }

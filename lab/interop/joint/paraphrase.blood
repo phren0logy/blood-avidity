@@ -1,6 +1,6 @@
 namespace joint
 
-// Development examples fixed before running the CPU encoder. One target each.
+// Development examples fixed before running the CPU encoder. Judgments are held separately.
 priv fn notes() -> Vec<avidity.Passage> {
     [
         avidity.Passage { id: "A", text: "Bike parking is outside." },
@@ -21,34 +21,14 @@ priv fn notes() -> Vec<avidity.Passage> {
 priv struct Prompt {
     id: str
     text: str
-    target: Option<str>
 }
 
 priv fn prompts() -> Vec<Prompt> {
     [
-        Prompt { id: "Q1", text: "Bike maintenance price?", target: .Some("B") },
-        Prompt { id: "Q2", text: "Where can I leave bags?", target: .Some("C") },
-        Prompt { id: "Q3", text: "Cafe closing time?", target: .Some("E") }
+        Prompt { id: "Q1", text: "Bike maintenance price?" },
+        Prompt { id: "Q2", text: "Where can I leave bags?" },
+        Prompt { id: "Q3", text: "Cafe closing time?" }
     ]
-}
-
-test "development answers follow their questions when the batch order changes" {
-    let q = prompts()
-    let reordered = [q[1].clone(), q[2].clone(), q[0].clone()]
-
-    let docs = notes()
-    assert reordered[0].text == "Where can I leave bags?" && reordered[0].target == .Some(docs[2].id.clone())
-    assert reordered[1].text == "Cafe closing time?" && reordered[1].target == .Some(docs[4].id.clone())
-    assert reordered[2].text == "Bike maintenance price?" && reordered[2].target == .Some(docs[1].id.clone())
-}
-
-test "paraphrases fix two competing pools and one lexical miss without a model" {
-    let docs = notes()
-    let q = prompts()
-    let bikes = avidity.lexical(q[0].text, 5, docs)?
-    assert bikes == [overlap("A",1), overlap("B",1)]
-    assert avidity.lexical(q[1].text, 5, docs)?.is_empty()
-    assert avidity.lexical(q[2].text, 5, docs)? == [overlap("E",1), overlap("F",1)]
 }
 
 priv fn paired(p: avidity.Passage, e: affinity.Embedding) -> avidity.Candidate from { p, e } {
@@ -64,7 +44,7 @@ priv struct Ranking {
 }
 
 @derive(Copy)
-priv enum TrialError { Incomplete, Truncated, UnknownTarget, InvalidArchive, InvalidQuestion }
+priv enum TrialError { Incomplete, Truncated, UnknownTarget, FreezeMismatch, InvalidArchive, InvalidQuestion }
 
 priv fn rank_pools(docs: [avidity.Passage], vectors: [affinity.Embedding], id: str, text: str, query: affinity.Embedding) -> Ranking fails { avidity.InputError, avidity.VectorError, TrialError } {
     if docs.len() != 12 || docs.len() != vectors.len() { fail .Incomplete }
@@ -136,49 +116,4 @@ priv fn synthetic_rankings(docs: [avidity.Passage], q: [Prompt]) -> Vec<Ranking>
     let batch: Vec<Ranking> = []
     for item in q { batch.push(rank_pools(docs, vectors, item.id, item.text, query)?) }
     move batch
-}
-
-test "invented axes distinguish a promotion from a retrieval miss" {
-    let all = synthetic_rankings(notes(), prompts())?
-    let batch = all[0..2]
-    let q = prompts()
-    assert (try raw_orders(batch[0..1], q[0..2], notes())) is .Err(.Incomplete)
-    let raw = raw_orders(batch, q[0..2], notes())?
-    assert raw.contains("Q1 lexical[2] A:1=B:1\nQ1 restricted[2] B:")
-    assert raw.contains("Q2 lexical[0]\nQ2 restricted[0]\nQ2 full[12] B:")
-    assert !raw.contains("target")
-    assert (try grade_batch(batch, q[0..1])) is .Err(.Incomplete)
-    q[1].target = .Some("missing")
-    assert (try grade_batch(batch, q[0..2])) is .Err(.UnknownTarget)
-    q[1].target = .Some("C")
-    let grades = grade_batch(batch, q[0..2])?
-    assert grades.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\n")
-    assert grades.contains("up=1 down=0 unchanged=0 absent=1")
-    q[0].target = .Some("A")
-    q[1].target = .None
-    let changed = grade_batch(batch, q[0..2])?
-    assert changed.contains("questions=1 controls=1")
-    assert changed.contains("controls_nonempty=1 controls_rows=12")
-    assert changed.contains("first_if_included=1/1")
-    q[0].target = .None
-    assert grade_batch(batch, q[0..2])?.contains("first_if_included=undefined")
-    assert changed.contains("up=0 down=1 unchanged=0 absent=0")
-    assert raw_orders(batch, q[0..2], notes())? == raw
-}
-
-test "missing or clipped vectors abort ranking even outside lexical results" {
-    let docs = notes()
-    let q = input(.Query, [0], [1.0,0.0], "demo", 2, "q")?
-    let vectors: Vec<affinity.Embedding> = []
-    for i in 0..11 {
-        vectors.push(input(.Document, [0], [1.0,0.0], "demo", 2, "d")?)
-    }
-    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
-        catch { TrialError.Incomplete => true, _ => ? }
-    let matrix = affinity.Matrix.from_vec(1, 2, [1.0,0.0], 8)?
-    vectors.push(affinity.Embedding.new(move matrix, affinity.Metadata {
-        role: .Document, positions: [0], truncated: true, model_revision: "d", space_id: "demo"
-    })?)
-    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
-        catch { TrialError.Truncated => true, _ => ? }
 }

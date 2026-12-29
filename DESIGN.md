@@ -497,8 +497,20 @@ absent targets separately. Full-pool results are descriptive only.
    consumes each key once, regardless of block or judgment order. A missing
    judgment is an error. An explicit `.None` denotes a control.
    Changing judgments must leave the archive byte-identical. Failures return
-   no partial grades. The public examples keep targets beside prompts.
+   no partial grades. The development CLI loads a separate judgment file
+   only after matching the full order digest. The ranker sees no labels.
    The sealed trial requires separately held judgments and a frozen manifest.
+   The [grader](lab/interop/joint/freeze.blood) binds the exact ranking bytes
+   and the exact LF-terminated judgment lines (`ID target` or `ID -`) to
+   separate trusted SHA-256 values. Freeze the key before ranking and the
+   complete orders before disclosing the key. Keep both pins under independent
+   custody. The custodian keeps the evaluation key and its digest private
+   until orders are frozen. An early digest could confirm guesses about
+   the labels. The public development key is separate.
+   Require twelve notes, unique matching question IDs and known targets.
+   Development has three answers. Evaluation requires twelve answers and six
+   explicit controls and has no CLI entry point. Only invented inputs exercise
+   that rule while upstream parity remains open.
    The development archive checks a required source digest before replay.
    It frames each ID and text as decimal UTF-8 byte length, colon and bytes.
    After `notes N` and LF come N pairs in source order, then `questions M`

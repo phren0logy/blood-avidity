@@ -222,7 +222,7 @@ separately ranked luggage storage first. Encoding the 12 notes took about
 1.17 seconds and each query took 54–60 milliseconds on the shared test machine.
 
 The report starts with a source digest and all three orders per query, then shows
-timings or judgments. Brackets give the number of returned rows.
+timings. Grading runs separately. Brackets give the number of returned rows.
 For example, `Q1 lexical[2] A:1=B:1` means two passages tied at one point.
 An empty pool prints `[0]`. The `ranking_ns` interval covers retrieval,
 both rankings and the agreement check. It excludes grading.
@@ -244,25 +244,36 @@ who generated the scores or grant access.
 
 ```sh
 .blood/paraphrases synthetic > .blood/synthetic.txt
-.blood/paraphrases grade .blood/synthetic.txt
+.blood/paraphrases grade .blood/synthetic.txt development-judgments.txt \
+  3e8330c3a1fbca18a1547c493c4492e91c0c6daf0af9a3d1234db744382ec6f3
 ```
 
-For the optional CPU run, replace `synthetic` with `archive` and use a
-fresh output path. Keep the original archive with the exact source
-revision. The grader joins each three-line block to its development
+The final argument pins every byte of the synthetic archive, including
+scores and ties. For an optional CPU run, use `archive` with a fresh output
+path. Have the custodian record the complete archive SHA-256 independently
+with the source revision before releasing judgments. Use that trusted value
+for grading. Never compute the expected digest from a submission or reuse
+the synthetic value for CPU results. Anyone who can replace both the archive
+and its trusted digest can substitute a different ranking.
+
+The CLI accepts only the pinned [development key](lab/interop/development-judgments.txt).
+The grader joins each three-line block to its development
 judgment by question ID. It rebuilds lexical membership and scores from
 the fixed questions and notes, preserves block order and rejects incomplete,
 duplicate or unknown questions. On rejection, keep the original archive
 and check its revision and scope before retrying. Use only the raw archive.
-The default combined report includes timings and grades and cannot be
-replayed as an archive.
+The default CPU report includes timings and cannot be
+replayed as an archive. After the summary, each order reports row count,
+target rank and tie range, a cutoff tie flag, leading score and leader count.
+An empty order has no leader and prints `-` for its score.
 
 ### Check grader refusals
 
 From `lab/interop` after the O1 build, run the native [process test](lab/grade_tests.blood)
 in a disposable package. Use only the executable you just built. The test
-checks missing and invalid headers, swapped question IDs and final-row damage.
-All must fail without printing partial grades or modifying the archive.
+checks altered scores, relabeled controls, jointly missing orders and labels,
+invalid headers, swapped question IDs and final-row damage.
+All must fail without printing partial grades or modifying either input.
 
 ```sh
 (
@@ -271,6 +282,7 @@ export AVIDITY_GRADER="$PWD/.blood/paraphrases"
 tmp=$(mktemp -d)
 blood new "$tmp/drill"
 cp ../grade_tests.blood "$tmp/drill/main.blood"
+cp development-judgments.txt "$tmp/drill/"
 cd "$tmp/drill"
 blood check
 BLOOD_NO_VERDICT_CACHE=1 blood test

@@ -16,11 +16,12 @@ priv fn source_header(docs: [avidity.Passage], questions: [Prompt]) -> str {
 
 // Recompute membership from the fixed source revision. Only the full vector
 // scores must come from the archive. Compare every line before grading.
-priv fn replay(docs: [avidity.Passage], raw: str, questions: [Prompt]) -> str fails { TrialError } {
+priv fn parse_orders(docs: [avidity.Passage], raw: str, questions: [Prompt]) -> Vec<Ranking> fails { TrialError } {
     let lines = raw.trim().split("\n")
     if lines.len() != 1 + 3 * questions.len() { fail .Incomplete }
     let batch: Vec<Ranking> = []
-    let keys = question_indices(questions)?
+    let keys: Map<str, u64> = Map.new()
+    for i in 0..questions.len() { index_id(mut keys, questions[i].id, i)? }
     if lines[0] != source_header(docs, questions).trim() { fail .InvalidArchive }
     for i in 0..questions.len() {
         let header = lines[3*i+1].split(" ")
@@ -54,83 +55,5 @@ priv fn replay(docs: [avidity.Passage], raw: str, questions: [Prompt]) -> str fa
         batch.push(Ranking { question: id.clone(), lexical: move lexical, full: move full, restricted: move restricted })
     }
     if raw_orders(batch, questions, docs)? != raw { fail .InvalidArchive }
-    grade_batch(batch, questions)?
-}
-
-test "replay joins by question ID and rejects non-bijective or damaged orders" {
-    let q = prompts()
-    let batch = synthetic_rankings(notes(), prompts())?
-    let raw = raw_orders(batch, q, notes())?
-    let shuffled = [q[2].clone(), q[0].clone(), q[1].clone()]
-    assert replay(notes(), raw, shuffled)? == grade_batch(batch, q)?
-    let reversed = raw_orders([batch[2].clone(), batch[1].clone(), batch[0].clone()], q, notes())?
-    assert replay(notes(), reversed, q)?.contains("Q3,E,2,1,1,5\nQ2,C,0,0,0,3\nQ1,B,2,2,1,1\n")
-    assert (try replay(notes(), raw, q[0..2])) is .Err(.Incomplete)
-    assert (try replay(notes(), raw_orders(batch[0..2], q[0..2], notes())?, q)) is .Err(.Incomplete)
-    assert (try replay(notes(), raw, [q[0].clone(), q[0].clone(), q[2].clone()])) is .Err(.InvalidQuestion)
-    assert (try replay(notes(), raw.replace("Q2", "Q1"), q)) is .Err(.InvalidQuestion)
-    assert (try replay(notes(), raw.replace("Q2", "Q9"), q)) is .Err(.InvalidQuestion)
-    assert (try replay(notes(), raw.replace("Q2 full", "Q1 full"), q)) is .Err(.InvalidArchive)
-    assert (try replay(notes(), raw.replace("A:1=B:1", "B:1=A:1"), q)) is .Err(.InvalidArchive)
-    assert (try replay(notes(), raw.replace("restricted[2]", "restricted[1]"), q)) is .Err(.InvalidArchive)
-}
-
-test "identical orders can have different judgments and a target can repeat" {
-    let batch = synthetic_rankings(notes(), prompts())?
-    let control = batch[0].clone()
-    control.question = "Q3"
-    let q = prompts()
-    q[2].text = q[0].text.clone()
-    let raw = raw_orders([batch[0].clone(), move control, batch[1].clone()], q, notes())?
-    q[2].target = .None
-    q[1].target = .Some("B")
-    let grades = replay(notes(), raw, [q[2].clone(), q[1].clone(), q[0].clone()])?
-    // A positional join swaps the first two judgments without changing totals.
-    assert grades.contains("Q1,B,2,2,1,1\nQ3,-,2,0,0,0\nQ2,B,0,0,0,1\n")
-    assert grades.contains("questions=2 controls=1")
-    assert grades.contains("up=1 down=0 unchanged=0 absent=1")
-}
-
-test "replay refuses a substituted lexical pool before returning any grades" {
-    let q = prompts()
-    let raw = raw_orders(synthetic_rankings(notes(), prompts())?, q, notes())?
-    let before = replay(notes(), raw, q)?
-    let swapped = raw.replace("Q1 ", "temp ").replace("Q2 ", "Q1 ").replace("temp ", "Q2 ")
-    assert (try replay(notes(), swapped, q)) is .Err(.InvalidArchive)
-    assert (try replay(notes(), raw.replace("A:1=B:1", "A:2 B:1"), q)) is .Err(.InvalidArchive)
-    assert replay(notes(), raw, q)? == before
-}
-
-test "a duplicate final passage refuses the entire grade report" {
-    let q = prompts()
-    let raw = raw_orders(synthetic_rankings(notes(), prompts())?, q, notes())?
-    let last = "L:-1.0\n"
-    assert raw.ends_with(last)
-    let prefix = raw[..raw.len()-last.len()]
-    let damaged = "${prefix}K:-1.0\n"
-    assert (try replay(notes(), damaged, q)) is .Err(.InvalidArchive)
-    assert replay(notes(), raw, q)?.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\nQ3,E,2,1,1,5\n")
-}
-
-test "replay refuses stale whole notes and prompts with unchanged lexical rankings" {
-    let docs = notes()
-    let q = prompts()
-    let batch = synthetic_rankings(docs, q)?
-    let raw = raw_orders(batch, q, docs)?
-    let edited = docs.clone()
-    edited[1].text = "Bike repairs cost six dollars."
-    assert edited[1].text.len() == docs[1].text.len() && edited[1].text != docs[1].text
-    for i in 0..q.len() {
-        assert avidity.lexical(q[i].text, edited.len(), edited)? == batch[i].lexical
-    }
-    assert (try replay(edited, raw, q)) is .Err(.InvalidArchive)
-    let other = q.clone()
-    other[0].text = "Bike maintenance price!"
-    assert avidity.lexical(other[0].text, docs.len(), docs)? == batch[0].lexical
-    assert (try replay(docs, raw, other)) is .Err(.InvalidArchive)
-    let header = source_header(docs, q)
-    assert header == "sources-sha256 48b9104c78dcdceb0aaa03c903d078722cc321c52d57f1adce93a66bfc6f6f1e\n"
-    assert (try replay(docs, raw.replace(header, ""), q)) is .Err(.Incomplete)
-    assert (try replay(docs, raw.replace(header, "sources-sha256 invalid\n"), q)) is .Err(.InvalidArchive)
-    assert replay(docs, raw, q)? == grade_batch(batch, q)?
+    move batch
 }

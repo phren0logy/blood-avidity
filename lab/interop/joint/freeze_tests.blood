@@ -1,0 +1,215 @@
+namespace joint
+
+priv fn development_labels() -> Vec<Judgment> {
+    [
+        Judgment { id: "Q1", target: .Some("B") },
+        Judgment { id: "Q2", target: .Some("C") },
+        Judgment { id: "Q3", target: .Some("E") }
+    ]
+}
+
+test "frozen grader refuses changed scores roles and jointly omitted questions" {
+    let docs = notes()
+    let q = prompts()
+    let batch = synthetic_rankings(docs, q)?
+    let raw = raw_orders(batch, q, docs)?
+    let key = "Q1 B\nQ2 C\nQ3 E\n"
+    let frozen = development_freeze("3e8330c3a1fbca18a1547c493c4492e91c0c6daf0af9a3d1234db744382ec6f3")
+    let changed = raw.replace("Q2 full[12] B:1.0 A:-1.0=C:-1.0=", "Q2 full[12] C:1.0 A:-1.0=B:-1.0=")
+    assert (try grade_frozen(docs, q, changed, key, frozen)) is .Err(.FreezeMismatch)
+    assert (try grade_frozen(docs, q, raw, key.replace("Q2 C", "Q2 -"), frozen)) is .Err(.FreezeMismatch)
+    let small = raw_orders(batch[0..2], q[0..2], docs)?
+    assert (try grade_frozen(docs, q[0..2], small, "Q1 B\nQ2 C\n", frozen)) is .Err(.Incomplete)
+    assert grade_frozen(docs, q, raw, key, frozen)?.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\nQ3,E,2,1,1,5\n")
+}
+
+test "evaluation requires twelve answers and six explicit controls even for a matched freeze" {
+    let docs = notes()
+    let q: Vec<Prompt> = []
+    let key = ""
+    for i in 0..18 {
+        q.push(Prompt { id: "T$i", text: "Bike fixture $i" })
+        if i < 12 { key.push("T$i B\n") }
+        else { key.push("T$i -\n") }
+    }
+    let raw = raw_orders(synthetic_rankings(docs, q)?, q, docs)?
+    let frozen = Freeze { cohort: .Evaluation, orders: digest(raw), judgments: digest(key) }
+    let swapped = key.replace("T0 B\n", "T0 -\n").replace("T12 -\n", "T12 B\n")
+    assert (try grade_frozen(docs, q, raw, swapped, frozen)) is .Err(.FreezeMismatch)
+    let valid = grade_frozen(docs, q, raw, key, frozen)?
+    assert valid.contains("questions=12 controls=6\n")
+    assert valid.contains("T0,B,2,2,1,1\n") && valid.contains("T12,-,2,0,0,0\n")
+    assert valid.contains("T12,restricted,2,0,0,0,false,1.0,1\n")
+    assert valid.contains("T12,full,12,0,0,0,true,1.0,1\n")
+    assert (try grade_frozen(docs[0..11], q, raw, key, frozen)) is .Err(.Incomplete)
+    // Without the LF check the parser would silently drop the final x.
+    let unterminated = key.replace("T17 -\n", "T17 -x")
+    frozen.judgments = digest(unterminated)
+    assert (try grade_frozen(docs, q, raw, unterminated, frozen)) is .Err(.InvalidQuestion)
+    for broken in [key.replace("T0 B\n", "T0 -\n"), key.replace("T17 -\n", "T17 B\n"), key.replace("T17 -\n", "")] {
+        frozen.judgments = digest(broken)
+        assert (try grade_frozen(docs, q, raw, broken, frozen)) is .Err(.Incomplete)
+    }
+    for changed in [key.replace("T17 -", "T18 -"), key.replace("T17 -", "T16 -")] {
+        frozen.judgments = digest(changed)
+        assert (try grade_frozen(docs, q, raw, changed, frozen)) is .Err(.InvalidQuestion)
+    }
+    let unknown = key.replace("T0 B", "T0 Z")
+    frozen.judgments = digest(unknown)
+    assert (try grade_frozen(docs, q, raw, unknown, frozen)) is .Err(.UnknownTarget)
+    let short = q[0..17]
+    let partial = raw_orders(synthetic_rankings(docs, short)?, short, docs)?
+    let fewer = key.replace("T17 -\n", "")
+    frozen.orders = digest(partial)
+    frozen.judgments = digest(fewer)
+    assert (try grade_frozen(docs, short, partial, fewer, frozen)) is .Err(.Incomplete)
+}
+
+test "replay joins by question ID and rejects non-bijective or damaged orders" {
+    let q = prompts()
+    let batch = synthetic_rankings(notes(), prompts())?
+    let raw = raw_orders(batch, q, notes())?
+    let shuffled = [q[2].clone(), q[0].clone(), q[1].clone()]
+    assert raw_orders(parse_orders(notes(), raw, shuffled)?, q, notes())? == raw
+    let reversed = raw_orders([batch[2].clone(), batch[1].clone(), batch[0].clone()], q, notes())?
+    assert grade_batch(parse_orders(notes(), reversed, q)?, development_labels())?.contains("Q3,E,2,1,1,5\nQ2,C,0,0,0,3\nQ1,B,2,2,1,1\n")
+    assert (try parse_orders(notes(), raw, q[0..2])) is .Err(.Incomplete)
+    assert (try parse_orders(notes(), raw_orders(batch[0..2], q[0..2], notes())?, q)) is .Err(.Incomplete)
+    assert (try parse_orders(notes(), raw, [q[0].clone(), q[0].clone(), q[2].clone()])) is .Err(.InvalidQuestion)
+    assert (try parse_orders(notes(), raw.replace("Q2", "Q1"), q)) is .Err(.InvalidQuestion)
+    assert (try parse_orders(notes(), raw.replace("Q2", "Q9"), q)) is .Err(.InvalidQuestion)
+    assert (try parse_orders(notes(), raw.replace("Q2 full", "Q1 full"), q)) is .Err(.InvalidArchive)
+    assert (try parse_orders(notes(), raw.replace("A:1=B:1", "B:1=A:1"), q)) is .Err(.InvalidArchive)
+    assert (try parse_orders(notes(), raw.replace("restricted[2]", "restricted[1]"), q)) is .Err(.InvalidArchive)
+}
+
+test "identical orders can have different judgments and a target can repeat" {
+    let batch = synthetic_rankings(notes(), prompts())?
+    let control = batch[0].clone()
+    control.question = "Q3"
+    let q = prompts()
+    q[2].text = q[0].text.clone()
+    let raw = raw_orders([batch[0].clone(), move control, batch[1].clone()], q, notes())?
+    let labels = development_labels()
+    labels[2].target = .None
+    labels[1].target = .Some("B")
+    let grades = grade_batch(parse_orders(notes(), raw, q)?, [labels[2].clone(), labels[1].clone(), labels[0].clone()])?
+    // A positional join swaps the first two judgments without changing totals.
+    assert grades.contains("Q1,B,2,2,1,1\nQ3,-,2,0,0,0\nQ2,B,0,0,0,1\n")
+    assert grades.contains("questions=2 controls=1")
+    assert grades.contains("up=1 down=0 unchanged=0 absent=1")
+}
+
+test "replay refuses a substituted lexical pool before returning any grades" {
+    let q = prompts()
+    let raw = raw_orders(synthetic_rankings(notes(), prompts())?, q, notes())?
+    let before = raw_orders(parse_orders(notes(), raw, q)?, q, notes())?
+    let swapped = raw.replace("Q1 ", "temp ").replace("Q2 ", "Q1 ").replace("temp ", "Q2 ")
+    assert (try parse_orders(notes(), swapped, q)) is .Err(.InvalidArchive)
+    assert (try parse_orders(notes(), raw.replace("A:1=B:1", "A:2 B:1"), q)) is .Err(.InvalidArchive)
+    assert raw_orders(parse_orders(notes(), raw, q)?, q, notes())? == before
+}
+
+test "a duplicate final passage refuses the entire grade report" {
+    let q = prompts()
+    let raw = raw_orders(synthetic_rankings(notes(), prompts())?, q, notes())?
+    let last = "L:-1.0\n"
+    assert raw.ends_with(last)
+    let prefix = raw[..raw.len()-last.len()]
+    let damaged = "${prefix}K:-1.0\n"
+    assert (try parse_orders(notes(), damaged, q)) is .Err(.InvalidArchive)
+    assert grade_batch(parse_orders(notes(), raw, q)?, development_labels())?.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\nQ3,E,2,1,1,5\n")
+}
+
+test "replay refuses stale whole notes and prompts with unchanged lexical rankings" {
+    let docs = notes()
+    let q = prompts()
+    let batch = synthetic_rankings(docs, q)?
+    let raw = raw_orders(batch, q, docs)?
+    let edited = docs.clone()
+    edited[1].text = "Bike repairs cost six dollars."
+    assert edited[1].text.len() == docs[1].text.len() && edited[1].text != docs[1].text
+    for i in 0..q.len() {
+        assert avidity.lexical(q[i].text, edited.len(), edited)? == batch[i].lexical
+    }
+    assert (try parse_orders(edited, raw, q)) is .Err(.InvalidArchive)
+    let other = q.clone()
+    other[0].text = "Bike maintenance price!"
+    assert avidity.lexical(other[0].text, docs.len(), docs)? == batch[0].lexical
+    assert (try parse_orders(docs, raw, other)) is .Err(.InvalidArchive)
+    let header = source_header(docs, q)
+    assert header == "sources-sha256 48b9104c78dcdceb0aaa03c903d078722cc321c52d57f1adce93a66bfc6f6f1e\n"
+    assert (try parse_orders(docs, raw.replace(header, ""), q)) is .Err(.Incomplete)
+    assert (try parse_orders(docs, raw.replace(header, "sources-sha256 invalid\n"), q)) is .Err(.InvalidArchive)
+    assert raw_orders(parse_orders(docs, raw, q)?, q, docs)? == raw
+}
+
+test "development IDs follow their questions when the batch order changes" {
+    let q = prompts()
+    let reordered = [q[1].clone(), q[2].clone(), q[0].clone()]
+
+    let answers: Map<str, str> = Map.new()
+    for label in development_labels() {
+        for doc in notes() {
+            if label.target == .Some(doc.id.clone()) { answers.insert(label.id.clone(), doc.text.clone()) }
+        }
+    }
+    assert reordered[0].text == "Where can I leave bags?" && answers.get(reordered[0].id)? == "Store luggage downstairs."
+    assert reordered[1].text == "Cafe closing time?" && answers.get(reordered[1].id)? == "The cafe shuts at noon."
+    assert reordered[2].text == "Bike maintenance price?" && answers.get(reordered[2].id)? == "Bike repairs cost ten dollars."
+}
+
+test "paraphrases fix two competing pools and one lexical miss without a model" {
+    let docs = notes()
+    let q = prompts()
+    let bikes = avidity.lexical(q[0].text, 5, docs)?
+    assert bikes == [overlap("A",1), overlap("B",1)]
+    assert avidity.lexical(q[1].text, 5, docs)?.is_empty()
+    assert avidity.lexical(q[2].text, 5, docs)? == [overlap("E",1), overlap("F",1)]
+}
+
+test "invented axes distinguish a promotion from a retrieval miss" {
+    let all = synthetic_rankings(notes(), prompts())?
+    let batch = all[0..2]
+    let q = prompts()
+    assert (try raw_orders(batch[0..1], q[0..2], notes())) is .Err(.Incomplete)
+    let raw = raw_orders(batch, q[0..2], notes())?
+    assert raw.contains("Q1 lexical[2] A:1=B:1\nQ1 restricted[2] B:")
+    assert raw.contains("Q2 lexical[0]\nQ2 restricted[0]\nQ2 full[12] B:")
+    assert !raw.contains("target")
+    let labels = development_labels()
+    assert (try grade_batch(batch, labels[0..1])) is .Err(.Incomplete)
+    labels[1].target = .Some("missing")
+    assert (try grade_batch(batch, labels[0..2])) is .Err(.UnknownTarget)
+    labels[1].target = .Some("C")
+    let grades = grade_batch(batch, labels[0..2])?
+    assert grades.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\n")
+    assert grades.contains("up=1 down=0 unchanged=0 absent=1")
+    labels[0].target = .Some("A")
+    labels[1].target = .None
+    let changed = grade_batch(batch, labels[0..2])?
+    assert changed.contains("questions=1 controls=1")
+    assert changed.contains("controls_nonempty=1 controls_rows=12")
+    assert changed.contains("first_if_included=1/1")
+    labels[0].target = .None
+    assert grade_batch(batch, labels[0..2])?.contains("first_if_included=undefined")
+    assert changed.contains("up=0 down=1 unchanged=0 absent=0")
+    assert raw_orders(batch, q[0..2], notes())? == raw
+}
+
+test "missing or clipped vectors abort ranking even outside lexical results" {
+    let docs = notes()
+    let q = input(.Query, [0], [1.0,0.0], "demo", 2, "q")?
+    let vectors: Vec<affinity.Embedding> = []
+    for i in 0..11 {
+        vectors.push(input(.Document, [0], [1.0,0.0], "demo", 2, "d")?)
+    }
+    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
+        catch { TrialError.Incomplete => true, _ => ? }
+    let matrix = affinity.Matrix.from_vec(1, 2, [1.0,0.0], 8)?
+    vectors.push(affinity.Embedding.new(move matrix, affinity.Metadata {
+        role: .Document, positions: [0], truncated: true, model_revision: "d", space_id: "demo"
+    })?)
+    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
+        catch { TrialError.Truncated => true, _ => ? }
+}

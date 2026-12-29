@@ -685,7 +685,7 @@ owns authorization and display checks.
 
 ## Batch separation · observed on synthetic inputs
 
-The [development key regression](lab/interop/joint/paraphrase.blood)
+The [development key regression](lab/interop/joint/freeze_tests.blood)
 checks the three invented questions in rotated order against the frozen
 passages. Swapping the valid targets B and C in a disposable copy still
 passed compilation but failed the luggage assertion on Blood 0.0.26.
@@ -693,7 +693,7 @@ The ranking function receives question text and vectors without the
 target. This check covers the development fixture only.
 
 Blood 0.0.26 with Avidity bd86cf8 and Affinity c40f436. The
-[paraphrase regressions](lab/interop/joint/paraphrase.blood) hold the
+[paraphrase regressions](lab/interop/joint/freeze_tests.blood) hold the
 orders fixed and change a target and a control. The first change reverses
 a promotion and the second removes a question from the answerable count.
 The raw ID, score and tie output remains byte-identical. Tests cover a
@@ -777,7 +777,7 @@ or model parity. The repair reserve remains sealed.
 
 Before this change at 830955f the lab assigned question numbers from
 array positions. Reordering a saved batch could silently attach the wrong
-answer to a valid ranking. The [replay tests](lab/interop/joint/archive.blood)
+answer to a valid ranking. The [replay tests](lab/interop/joint/freeze_tests.blood)
 use three invented questions. A shuffled key leaves the grades identical.
 Reversing whole question blocks reverses the reported rows and preserves
 their targets. Missing, duplicate or unknown IDs, mismatched headings,
@@ -950,7 +950,7 @@ duplicate run used different inputs, compiler settings and Affinity code.
 At c86af7b on Blood 0.0.26 a synthetic archive with Q1 and Q2 identifiers
 exchanged throughout their blocks passed grading. Both blocks were
 internally consistent, but the zero-hit question inherited two matches.
-The [replay regression](lab/interop/joint/archive.blood) failed at the
+The [replay regression](lab/interop/joint/freeze_tests.blood) failed at the
 expected refusal before the fix. Replay now recomputes the lexical order
 from the supplied question ID and fixed twelve notes before checking the
 entire archive. It rejects both the swap and an edited lexical score.
@@ -991,7 +991,7 @@ capture and ranking timers do not consume question archives. This review
 covered tracked history and published claims, not private external copies.
 No evaluation was withdrawn or repeated. The repair reserve stayed closed.
 
-On Blood 0.0.26 the [pure checks](lab/interop/joint/archive.blood) reject
+On Blood 0.0.26 the [pure checks](lab/interop/joint/freeze_tests.blood) reject
 both swapped labels and a duplicate K replacing the final L in Q3 after
 two valid blocks. The [compiled process check](lab/grade_tests.blood)
 requires a nonzero normal exit, a trial diagnostic, zero stdout bytes and
@@ -1008,12 +1008,30 @@ on Blood 0.0.26 the same edit changed only the first line of the generated
 archive. The changed build rejected the original with a trial error and
 zero stdout bytes. Its newly generated archive graded successfully.
 
-The [regressions](lab/interop/joint/archive.blood) also cover a question
+The [regressions](lab/interop/joint/freeze_tests.blood) also cover a question
 punctuation edit with unchanged lexical hits, shuffled question keys,
-missing or invalid headers and a valid retry. The [label test](lab/interop/joint/paraphrase.blood)
+missing or invalid headers and a valid retry. The [label test](lab/interop/joint/freeze_tests.blood)
 checks that changing judgments leaves the archive byte-identical.
 The header identifies exact development inputs under the assumption of an
 intact archive. It cannot authenticate scores or detect deliberate header
 replacement. No sealed judgments, model outputs or grants enter this check.
 An independently held evaluation still needs a trusted manifest, separate
 judgments, frozen code and model revisions and verified model parity.
+
+## Frozen grading inputs · observed locally
+
+On the local changes over 3b7d3c0 with Blood 0.0.26 (#9278c48e), grading
+requires independent digests of the complete orders and judgment key.
+The [process drill](lab/grade_tests.blood) exercises eight refusals including
+a consistent score swap, a relabeled control and a jointly omitted block and
+key entry. Five malformed archives carry matching test digests to reach
+the parser. The valid retry uses a copy of the tracked development key.
+Each refusal requires empty stdout, a trial error and unchanged files.
+The [cohort tests](lab/interop/joint/freeze_tests.blood) use invented
+IDs T0 through T17. They require twelve answers and six controls, reject
+balanced role swaps against the frozen key and check counts even when a
+shortened batch has matching digests.
+
+These checks assume trusted pins and do not establish custody, authorship
+or model parity. The evaluation remains sealed pending an independent
+upstream reference manifest. No model runs are needed for these tests.

@@ -58,7 +58,8 @@ delivery or independent review.
   fixed Blood checks in a trusted checkout. The standalone lab reports use
   invented data. The [joint lab](../lab/interop/joint/main.blood) uses fixed
   local assets for model modes, the recorded fixture for Unicode replay,
-  and only the explicitly selected archive for grading. Run from the stated
+  and the selected archive, judgment file and trusted digest for grading.
+  Obtain the digest independently of the submitted archive. Run from the stated
   directory with trusted paths. Never derive command arguments from note
   text. A successful replay checks consistency, not authorship or delivery.
   The [grader drill](../README.md#check-grader-refusals) requires nonzero
