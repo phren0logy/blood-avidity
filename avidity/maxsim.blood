@@ -86,12 +86,12 @@ pub struct MaxSimHit {
 pub fn rerank(query: TokenView, limit: u64, candidates: [Candidate]) -> Vec<MaxSimHit> fails { InputError, VectorError } {
     if limit == 0 { fail .ZeroLimit }
     validate(query, .Query)?
-    let ids: Set<str> = Set.new()
+    let ids: Set<view str> = Set.with_capacity(candidates.len())
     for c in candidates {
-        accept_id(mut ids, c.id.to_owned())?
+        accept_id(mut ids, c.id)?
         validate_document(query, c.document)?
     }
-    let hits: Vec<MaxSimHit> = []
+    let hits: Vec<MaxSimHit> = Vec.with_capacity(candidates.len())
     for c in candidates {
         hits.push(MaxSimHit { id: c.id.to_owned(), score: score_rows(query, c.document) })
     }

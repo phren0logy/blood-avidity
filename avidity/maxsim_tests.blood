@@ -184,3 +184,19 @@ test "a dynamic borrowed pool returns owned IDs after the inputs are dropped" {
     ])?
     assert hits[0].id == "b" && hits[0].score == 1.0
 }
+
+test "separate ID buffers compare by bytes across both rankers" {
+    let prefix = "long-opaque-passage-identifier-é-"
+    let left = "${prefix}1"
+    let right = "${prefix}2"
+    let again = "${prefix}1"
+    let q = axes_query()
+    let doc = axes(.Document, [1], [1.0, 0.0])
+    let pool = [candidate(right, doc), candidate(left, doc), candidate(again, doc)]
+    let passages = [passage(right, "blue"), passage(left, "blue"), passage(again, "red")]
+    assert rerank(q.as_view(), 1, pool[0..2])?[0].id == left
+    assert lexical("blue", 1, passages[0..2])?[0].id == left
+    assert try { let _ = rerank(q.as_view(), 1, pool)?; false }
+        catch { InputError.DuplicateId => true, _ => ? }
+    assert (try lexical("blue", 1, passages)) is .Err(.DuplicateId)
+}

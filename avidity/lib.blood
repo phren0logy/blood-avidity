@@ -62,7 +62,7 @@ priv fn index_query(query: str) -> Map<str, u64> {
     move wanted
 }
 
-priv fn accept_id(mut ids: Set<str>, move id: str) fails { InputError } {
+priv fn accept_id(mut ids: Set<view str>, id: view str) fails { InputError } {
     if id.is_empty() { fail .EmptyId }
     if !ids.insert(move id) { fail .DuplicateId }
 }
@@ -70,9 +70,9 @@ priv fn accept_id(mut ids: Set<str>, move id: str) fails { InputError } {
 /// Rank only this request's passages by distinct whole-term overlap.
 pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { InputError } {
     if limit == 0 { fail .ZeroLimit }
-    let ids: Set<str> = Set.new()
+    let ids: Set<view str> = Set.with_capacity(passages.len())
     for p in passages {
-        accept_id(mut ids, p.id.clone())?
+        accept_id(mut ids, p.id)?
     }
 
     let wanted = index_query(query)

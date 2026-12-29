@@ -59,18 +59,23 @@ pub fn bench_pool_5(mut b: std.perf.Bencher) -> u64 { run(mut b, matrix(8, 0), e
 pub fn bench_pool_20(mut b: std.perf.Bencher) -> u64 { run(mut b, matrix(8, 0), entries(20)) }
 pub fn bench_pool_50(mut b: std.perf.Bencher) -> u64 { run(mut b, matrix(8, 0), entries(50)) }
 
-priv fn check(q: Storage, docs: [Entry]) needs { std.sys.Stdio } fails { InputError, VectorError, std.sys.IoError } {
+priv fn check(q: Storage, docs: [Entry], limit: u64) needs { std.sys.Stdio } fails { InputError, VectorError, std.sys.IoError } {
     let pool: Vec<Candidate> = []
     for i in 0..docs.len() { pool.push(borrow(docs[i])) }
     let query = tokens(q, .Query)
     let before = std.perf.heap_bytes()
-    let hits = rerank(query, 1, pool)?
+    let hits = rerank(query, limit, pool)?
     let bytes = std.perf.heap_bytes() - before
-    assert hits.len() == 1 && hits[0].id == docs[docs.len() - 1].id && hits[0].score == 8.0
-    std.sys.Stdio.write_out("${docs.len()} $bytes\n")?
+    assert hits.len() == limit && hits[0].id == docs[docs.len() - 1].id && hits[0].score == 8.0
+    std.sys.Stdio.write_out("${docs.len()} $limit $bytes\n")?
 }
 
 pub fn main() needs { std.sys.Stdio } fails { InputError, VectorError, std.sys.IoError } {
     let sizes: Vec<u64> = [5, 20, 50]
-    for n in sizes { check(matrix(8, 0), entries(n))? }
+    for n in sizes {
+        let q = matrix(8, 0)
+        let docs = entries(n)
+        check(q, docs, 1)?
+        check(q, docs, n)?
+    }
 }

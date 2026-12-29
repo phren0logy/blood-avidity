@@ -701,3 +701,32 @@ fdfa5f3's [worker](https://github.com/phren0logy/blood-fibril/blob/fdfa5f39b4088
 also built and returned the original luggage query and 12 notes in fixture
 mode. No new model inference or repair grading was performed. The remaining
 gates are [independent runtime parity and a joint freeze](DESIGN.md#evaluation-milestones-and-decision-criteria).
+
+## Candidate ID allocation · observed
+
+Fibril's [worker](https://github.com/phren0logy/blood-fibril/blob/fdfa5f39b4088d470b0b596fc2eb0f23d7a2a467/lab/cpu.blood)
+requests every authorized result. Both rankers must detect duplicate IDs
+by content across the whole request. Returned IDs must outlive the input
+buffers. [Separate long ID buffers](avidity/maxsim_tests.blood) exercise
+equal content, distinct suffixes and late duplicates beyond limit one.
+
+On Linux x86-64 with Blood 0.0.26 (#9278c48e), run the
+[allocation check](lab/rerank.blood) as described under
+[reranking cost](#reranking-integration-and-cost--observed), swapping only
+the two library files between b44c462 and this revision. The columns in
+the program output are pool size, limit and cumulative allocated bytes
+per call. Limits one and pool size gave identical byte counts in each
+build. The workload uses short IDs and synthetic vectors.
+
+| Candidates | b44c462 bytes | Borrowed ID set and reserved capacity, bytes |
+| ---: | ---: | ---: |
+| 5 | 960 | 440 |
+| 20 | 3608 | 1456 |
+| 50 | 9928 | 4016 |
+
+The uniqueness set borrows validated ID storage during the call. Reranking
+reserves one hit slot per actual candidate and sorts the owned hits in
+place. A separate borrowed sort buffer required a second output vector
+and more allocation for the worker's full-pool request. No change to
+worker validation, cancellation or ordering. These counters do not measure
+peak memory, retained bytes, latency or a lexical performance gain.
