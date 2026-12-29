@@ -14,6 +14,34 @@ priv fn source_header(docs: [avidity.Passage], questions: [Prompt]) -> str {
     "sources-sha256 ${std.enc.hex_32(digest)}\n"
 }
 
+priv fn parse_order(docs: [avidity.Passage], question: Prompt, line: str) -> Ranking fails { TrialError } {
+    let lexical = avidity.lexical(question.text, docs.len(), docs) ?? { fail .InvalidArchive }
+    let pool: Set<str> = Set.new()
+    for h in lexical {
+        if pool.len() == 5 { break }
+        pool.insert(h.id.clone())
+    }
+    let full: Vec<avidity.MaxSimHit> = []
+    let restricted: Vec<avidity.MaxSimHit> = []
+    let fields = line.replace("=", " ").split(" ")
+    let remaining: Set<str> = Set.new()
+    for d in docs { remaining.insert(d.id.clone()) }
+    for j in 2..fields.len() {
+        let pair = fields[j].split(":")
+        if pair.len() != 2 || !remaining.remove(pair[0]) { fail .InvalidArchive }
+        let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidArchive }
+        if !score.is_finite() { fail .InvalidArchive }
+        if !full.is_empty() {
+            let prev = full[full.len()-1]
+            if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
+        }
+        full.push(signed(pair[0], score))
+        if pool.contains(pair[0]) { restricted.push(signed(pair[0], score)) }
+    }
+    if full.len() != docs.len() { fail .Incomplete }
+    Ranking { question: question.id.clone(), lexical: move lexical, full: move full, restricted: move restricted }
+}
+
 // Recompute membership from the fixed source revision. Only the full vector
 // scores must come from the archive. Compare every line before grading.
 priv fn parse_orders(docs: [avidity.Passage], raw: str, questions: [Prompt]) -> Vec<Ranking> fails { TrialError } {
@@ -28,31 +56,7 @@ priv fn parse_orders(docs: [avidity.Passage], raw: str, questions: [Prompt]) -> 
         if header.len() < 2 { fail .InvalidArchive }
         let id = header[0]
         let index = keys.remove(id) ?? { fail .InvalidQuestion }
-        let lexical = avidity.lexical(questions[index].text, docs.len(), docs) ?? { fail .InvalidArchive }
-        let pool: Set<str> = Set.new()
-        for h in lexical {
-            if pool.len() == 5 { break }
-            pool.insert(h.id.clone())
-        }
-        let full: Vec<avidity.MaxSimHit> = []
-        let restricted: Vec<avidity.MaxSimHit> = []
-        let fields = lines[3*i+3].replace("=", " ").split(" ")
-        let remaining: Set<str> = Set.new()
-        for d in docs { remaining.insert(d.id.clone()) }
-        for j in 2..fields.len() {
-            let pair = fields[j].split(":")
-            if pair.len() != 2 || !remaining.remove(pair[0]) { fail .InvalidArchive }
-            let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidArchive }
-            if !score.is_finite() { fail .InvalidArchive }
-            if !full.is_empty() {
-                let prev = full[full.len()-1]
-                if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
-            }
-            full.push(signed(pair[0], score))
-            if pool.contains(pair[0]) { restricted.push(signed(pair[0], score)) }
-        }
-        if full.len() != docs.len() { fail .Incomplete }
-        batch.push(Ranking { question: id.clone(), lexical: move lexical, full: move full, restricted: move restricted })
+        batch.push(parse_order(docs, questions[index], lines[3*i+3])?)
     }
     if raw_orders(batch, questions, docs)? != raw { fail .InvalidArchive }
     move batch

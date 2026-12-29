@@ -116,9 +116,7 @@ pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { 
         }
     }
     hits.sort_by { a, b =>
-        if a.score > b.score { .Less }
-        else if a.score < b.score { .Greater }
-        else { a.id.cmp(b.id) }
+        if a.score != b.score { b.score.cmp(a.score) } else { a.id.cmp(b.id) }
     }
     if hits.len() > limit { hits.truncate(limit) }
     move hits

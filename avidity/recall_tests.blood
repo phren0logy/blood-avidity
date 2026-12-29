@@ -14,9 +14,11 @@ priv fn ranks_at_five(corpus: [Passage], cases: [Judgment]) -> Vec<u64> fails { 
     move ranks
 }
 
-test "frozen lexical ranks on the garden ferry and festival questions" {
+test "frozen lexical ranks on the garden ferry museum and festival questions" {
     assert ranks_at_five(garden(), judgments())? == [0, 0, 2, 0, 4, 1, 1, 0, 0, 1]
     assert ranks_at_five(ferry(), ferry_questions())? == [1, 3, 1, 1, 5, 2, 0, 1, 2, 5, 2, 2]
+    // M06 matches the/of/town/s and precedes M07 (was/the/mascot/of) by ID.
+    assert ranks_at_five(museum(), museum_questions())? == [1, 1, 1, 1, 1, 1, 2, 1, 1, 1]
     assert ranks_at_five(reserve_sources(), reserve_questions())? == [
         5,1,1,1,0,2,1,0,1,2, 0,0,0,0,0,5,2,2,0,0,
         0,0,0,1,0,0,0,1,5,1, 0,0,0,0,0,2,3,0,0,2,

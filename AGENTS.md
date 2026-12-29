@@ -74,6 +74,11 @@ source, skill files and applicable dependency locks.
 
 ### Everyday verification
 
+- At milestones and before release, run `bandage --fail-on never` and
+  `bandage complexity --fail-on never` from both the root and `lab/interop`
+  in a tracked-source export excluding sealed fixtures and private data.
+  Treat findings as advisory. Check callers in the workflow's disposable
+  replay, standalone labs and downstream projects before removing code.
 - Write native Blood tests against independently derived expectations for
   observable behavior. Use invented, disposable data. Cover boundaries,
   invalid input and unchanged state after rejected writes.

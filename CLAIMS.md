@@ -247,7 +247,7 @@ first frozen encoder comparison. This public reserve is not confidential.
 
 At f2e3418 the lab pinned Avidity 71e9a10, Affinity
 9e4fc3c and transitive regex 5e39bf1 as test-only dependencies. On Blood
-0.0.26 the [three tests](lab/interop/joint/axes.blood) passed with a
+0.0.26 the [three tests](lab/interop/joint/axes_tests.blood) passed with a
 frozen fetch in a clean clone. The root workflow passed 27 uncached tests
 without changing its manifest. Both checks returned zero lint findings.
 
@@ -306,7 +306,7 @@ with an unaffected compiler. These measurements exclude Fibril and I/O.
 
 ## Position ownership and pin refresh · observed
 
-The [lab](lab/interop/joint/axes.blood) consumes each tokenizer position
+The [lab](lab/interop/joint/axes_tests.blood) consumes each tokenizer position
 vector after checking it. No second owner needs those buffers. The updated
 [lock](lab/interop/package.lock) pairs Avidity a85528d with Affinity 9e4fc3c.
 The clean clone passed frozen fetch and all three joint tests under both
@@ -355,7 +355,7 @@ failed on the missing Affinity receipt. [Ordinary fetch](docs/experiments.md#opt
 verified three dependencies without changing the tracked lock. Frozen fetch
 then succeeded. The earlier clean-clone runs did not establish cold bootstrap.
 
-The [joint lab](lab/interop/joint/axes.blood) uses fixed document
+The [joint lab](lab/interop/joint/axes_tests.blood) uses fixed document
 components from [Affinity's miniature oracle](https://github.com/phren0logy/blood-affinity/blob/1149f7cd327e1f3fab6863ebf506e6d832d8f1ba/affinity/layer_tests.blood).
 For positive axes the best x and y sum to 1.4396305057040799. Opposite axes
 select the negated minima and sum to −0.5730921140074873. The 1.2e−7
@@ -755,7 +755,7 @@ across edits or changes to grants.
 ## Invented trial evaluator · observed
 
 Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The
-[lab tests](lab/interop/joint/trial.blood) exercise the proposed
+[lab tests](lab/interop/joint/trial_tests.blood) exercise the proposed
 metrics on five invented questions with one target each and two controls.
 The small pool included 3/5 targets. Both orders had 2/5 unique firsts,
 including one singleton win. One target rose, one fell, one stayed and
@@ -945,7 +945,7 @@ run each passed 41 tests. No live acceptance trial was repeated.
 A fresh checkout with Avidity 425325b and Affinity f964c39 fetched three
 dependencies into an empty cache, preserved the lock and passed frozen
 fetch. Blood 0.0.26 (#9278c48e) passed all 13 regular lab checks on native
-and VM with clean lint. The [byte-alphabet regression](lab/interop/joint/axes.blood)
+and VM with clean lint. The [byte-alphabet regression](lab/interop/joint/axes_tests.blood)
 checks both roles. Composed and decomposed café produce the same IDs and
 positions. U+11935 followed by U+11930 remains separate under Unicode 9,
 yielding nine tokens including the role marker versus five for U+11938.
@@ -1261,7 +1261,7 @@ festival replay. Restoring the original recording allowed the replay to run.
 The comparison uses no model assets and does not contact the worker.
 
 For the eight-passage case described by Fibril f01daf6, the
-[joint test](lab/interop/joint/axes.blood) uses Avidity 425325b and Affinity
+[joint test](lab/interop/joint/axes_tests.blood) uses Avidity 425325b and Affinity
 f964c39. All eight invented passages miss lexical search. With supplied
 vectors and two identical query rows, p10 and p2 tie at −1 in that order.
 The other six tie at −2. The result contains each selected ID exactly once.
@@ -1300,7 +1300,7 @@ or input permutations.
 
 ## Synthetic final rows · observed
 
-The [joint test](lab/interop/joint/axes.blood) at Avidity 425325b and
+The [joint test](lab/interop/joint/axes_tests.blood) at Avidity 425325b and
 Affinity f964c39 uses three 128-wide rows per side, each with a one in
 column zero and zeros elsewhere. Query positions [0, 1, 2] and document
 positions [0, 1, 3] score 3. Substituting [0, 1, 2] on the document still
