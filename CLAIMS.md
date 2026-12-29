@@ -685,6 +685,13 @@ owns authorization and display checks.
 
 ## Batch separation · observed on synthetic inputs
 
+The [development key regression](lab/interop/joint/paraphrase.blood)
+checks the three invented questions in rotated order against the frozen
+passages. Swapping the valid targets B and C in a disposable copy still
+passed compilation but failed the luggage assertion on Blood 0.0.26.
+The ranking function receives question text and vectors without the
+target. This check covers the development fixture only.
+
 Blood 0.0.26 with Avidity bd86cf8 and Affinity c40f436. The
 [paraphrase regressions](lab/interop/joint/paraphrase.blood) hold the
 orders fixed and change a target and a control. The first change reverses

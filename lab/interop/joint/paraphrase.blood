@@ -20,14 +20,33 @@ priv fn notes() -> Vec<avidity.Passage> {
 
 priv struct Prompt {
     text: str
+    target: str
 }
 
 priv fn prompts() -> Vec<Prompt> {
     [
-        Prompt { text: "Bike maintenance price?" },
-        Prompt { text: "Where can I leave bags?" },
-        Prompt { text: "Cafe closing time?" }
+        Prompt { text: "Bike maintenance price?", target: "B" },
+        Prompt { text: "Where can I leave bags?", target: "C" },
+        Prompt { text: "Cafe closing time?", target: "E" }
     ]
+}
+
+// These three public examples each have one answer. Extract the key only
+// after rendering the ungraded rankings in the same question order.
+priv fn development_labels(questions: [Prompt]) -> Vec<Option<str>> {
+    let labels: Vec<Option<str>> = []
+    for q in questions { labels.push(.Some(q.target.clone())) }
+    move labels
+}
+
+test "development answers follow their questions when the batch order changes" {
+    let q = prompts()
+    let reordered = [q[1].clone(), q[2].clone(), q[0].clone()]
+    let labels = development_labels(reordered)
+    let docs = notes()
+    assert reordered[0].text == "Where can I leave bags?" && labels[0] == .Some(docs[2].id.clone())
+    assert reordered[1].text == "Cafe closing time?" && labels[1] == .Some(docs[4].id.clone())
+    assert reordered[2].text == "Bike maintenance price?" && labels[2] == .Some(docs[1].id.clone())
 }
 
 test "paraphrases fix two competing pools and one lexical miss without a model" {

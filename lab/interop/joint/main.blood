@@ -51,7 +51,7 @@ pub fn main() fails {
         }
         let report = raw_orders(batch, questions.len())?
         report.push(timings)
-        report.push(grade_batch(batch, [.Some("B"), .Some("C"), .Some("E")])?)
+        report.push(grade_batch(batch, development_labels(questions))?)
         std.sys.Stdio.write_out(report)?
     }
 }
