@@ -499,6 +499,13 @@ absent targets separately. Full-pool results are descriptive only.
    Changing judgments must leave the archive byte-identical. Failures return
    no partial grades. The public examples keep targets beside prompts.
    The sealed trial requires separately held judgments and a frozen manifest.
+   The development archive checks a required source digest before replay.
+   It frames each ID and text as decimal UTF-8 byte length, colon and bytes.
+   After `notes N` and LF come N pairs in source order, then `questions M`
+   and LF followed by M pairs sorted by their framed bytes. SHA-256 covers
+   that sequence. Each invented passage is a complete note. A real caller
+   must additionally bind the whole source revision, selected range and
+   authorization scope and recheck them before disclosing results.
 2. **Establish model parity before the holdout.** Affinity owns the independent
    upstream runtime comparison for query `a!` and document `a!1`. Record
    runtime and backend provenance, token IDs, masks, retained positions,

@@ -942,3 +942,22 @@ requires a nonzero normal exit, a trial diagnostic, zero stdout bytes and
 unchanged input in both cases. A valid retry returns all three expected
 rows. Run the [native drill](README.md#check-grader-refusals) after building
 the joint lab.
+
+## Development source freeze · observed
+
+At 992f0dd two disposable O1 builds accepted the same synthetic archive
+after changing B from “ten dollars” to “six dollars”. The ID, byte length
+and every lexical order survived. With the [required header](lab/interop/joint/archive.blood)
+on Blood 0.0.26 the same edit changed only the first line of the generated
+archive. The changed build rejected the original with a trial error and
+zero stdout bytes. Its newly generated archive graded successfully.
+
+The [regressions](lab/interop/joint/archive.blood) also cover a question
+punctuation edit with unchanged lexical hits, shuffled question keys,
+missing or invalid headers and a valid retry. The [label test](lab/interop/joint/paraphrase.blood)
+checks that changing judgments leaves the archive byte-identical.
+The header identifies exact development inputs under the assumption of an
+intact archive. It cannot authenticate scores or detect deliberate header
+replacement. No sealed judgments, model outputs or grants enter this check.
+An independently held evaluation still needs a trusted manifest, separate
+judgments, frozen code and model revisions and verified model parity.

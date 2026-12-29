@@ -12,6 +12,9 @@ test "grade emits no partial report on relabeling or final-row damage" {
         cmd.stdout = .Capture
         cmd.stderr = .Capture
         let raw = std.sys.Process.run(cmd)?.stdout
+        let first = raw.find("\n") ?? 0
+        assert first > 0 && raw.starts_with("sources-sha256 ")
+        let missing = raw[first+1..].clone()
         let swapped = raw.replace("Q1 ", "temp ").replace("Q2 ", "Q1 ").replace("temp ", "Q2 ")
         let last = "L:-1.0\n"
         assert swapped != raw && raw.ends_with(last)
@@ -20,7 +23,7 @@ test "grade emits no partial report on relabeling or final-row damage" {
         defer std.r#test.TempDir.close_quiet(move dir)
         let path = "${dir.path()}/snapshot.txt"
         cmd.args = ["grade", path.clone()]
-        for changed in [move swapped, "${prefix}K:-1.0\n"] {
+        for changed in [move missing, raw.replace("sources-sha256 ", "invalid "), move swapped, "${prefix}K:-1.0\n"] {
             std.sys.write_text(path, changed)?
             let result = std.sys.Process.run_status(cmd)?
             let .Code(code) = result.status else { assert false; return }

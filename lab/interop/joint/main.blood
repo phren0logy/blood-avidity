@@ -10,12 +10,14 @@ pub fn main() fails {
         let args = std.os.args()
         if args == ["window"] { time_window()?; return }
         if args == ["synthetic"] {
-            std.sys.Stdio.write_out(raw_orders(synthetic_rankings()?, prompts().len())?)?
+            let docs = notes()
+            let q = prompts()
+            std.sys.Stdio.write_out(raw_orders(synthetic_rankings(docs, q)?, q, docs)?)?
             return
         }
         if args.len() == 2 && args[0] == "grade" {
             let raw = std.sys.Fs.read_text(args[1])?
-            std.sys.Stdio.write_out(replay(raw, prompts())?)?
+            std.sys.Stdio.write_out(replay(notes(), raw, prompts())?)?
             return
         }
         if !args.is_empty() && args != ["archive"] && args != ["unicode"] { fail .InvalidArchive }
@@ -70,7 +72,7 @@ pub fn main() fails {
             let end = std.sys.Clock.now()
             timings.push("${q.id},${encoded - query_start},${end - encoded}\n")
         }
-        let report = raw_orders(batch, questions.len())?
+        let report = raw_orders(batch, questions, docs)?
         if !args.is_empty() { std.sys.Stdio.write_out(report)?; return }
         report.push(timings)
         report.push(grade_batch(batch, questions)?)

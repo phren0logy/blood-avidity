@@ -107,9 +107,10 @@ priv fn signed_order(hits: [avidity.MaxSimHit]) -> str {
     move line
 }
 
-priv fn raw_orders(batch: [Ranking], expected: u64) -> str fails { TrialError } {
+priv fn raw_orders(batch: [Ranking], questions: [Prompt], docs: [avidity.Passage]) -> str fails { TrialError } {
+    let expected = questions.len()
     if expected == 0 || batch.len() != expected { fail .Incomplete }
-    let report = ""
+    let report = source_header(docs, questions)
     let ids: Set<str> = Set.with_capacity(expected)
     for i in 0..batch.len() {
         let r = batch[i]
@@ -125,27 +126,25 @@ priv fn raw_orders(batch: [Ranking], expected: u64) -> str fails { TrialError } 
     move report
 }
 
-priv fn synthetic_rankings() -> Vec<Ranking> fails { affinity.MatrixError, affinity.EmbeddingError, avidity.InputError, avidity.VectorError, TrialError } {
-    let docs = notes()
+priv fn synthetic_rankings(docs: [avidity.Passage], q: [Prompt]) -> Vec<Ranking> fails { affinity.MatrixError, affinity.EmbeddingError, avidity.InputError, avidity.VectorError, TrialError } {
     let vectors: Vec<affinity.Embedding> = []
     for d in docs {
         let x: f32 = if d.id == "B" { 1.0 } else { -1.0 }
         vectors.push(input(.Document, [0], [x,0.0], "demo", 2, "d")?)
     }
     let query = input(.Query, [0], [1.0,0.0], "demo", 2, "q")?
-    let q = prompts()
     let batch: Vec<Ranking> = []
     for item in q { batch.push(rank_pools(docs, vectors, item.id, item.text, query)?) }
     move batch
 }
 
 test "invented axes distinguish a promotion from a retrieval miss" {
-    let all = synthetic_rankings()?
+    let all = synthetic_rankings(notes(), prompts())?
     let batch = all[0..2]
     let q = prompts()
-    assert (try raw_orders(batch[0..1], 2)) is .Err(.Incomplete)
-    let raw = raw_orders(batch, 2)?
-    assert raw.starts_with("Q1 lexical[2] A:1=B:1\nQ1 restricted[2] B:")
+    assert (try raw_orders(batch[0..1], q[0..2], notes())) is .Err(.Incomplete)
+    let raw = raw_orders(batch, q[0..2], notes())?
+    assert raw.contains("Q1 lexical[2] A:1=B:1\nQ1 restricted[2] B:")
     assert raw.contains("Q2 lexical[0]\nQ2 restricted[0]\nQ2 full[12] B:")
     assert !raw.contains("target")
     assert (try grade_batch(batch, q[0..1])) is .Err(.Incomplete)
@@ -164,7 +163,7 @@ test "invented axes distinguish a promotion from a retrieval miss" {
     q[0].target = .None
     assert grade_batch(batch, q[0..2])?.contains("first_if_included=undefined")
     assert changed.contains("up=0 down=1 unchanged=0 absent=0")
-    assert raw_orders(batch, 2)? == raw
+    assert raw_orders(batch, q[0..2], notes())? == raw
 }
 
 test "missing or clipped vectors abort ranking even outside lexical results" {

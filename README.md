@@ -221,7 +221,7 @@ first. The luggage query had no lexical matches. Searching all 12 notes
 separately ranked luggage storage first. Encoding the 12 notes took about
 1.17 seconds and each query took 54–60 milliseconds on the shared test machine.
 
-The report starts with all three orders for each query, before showing
+The report starts with a source digest and all three orders per query, then shows
 timings or judgments. Brackets give the number of returned rows.
 For example, `Q1 lexical[2] A:1=B:1` means two passages tied at one point.
 An empty pool prints `[0]`. The `ranking_ns` interval covers retrieval,
@@ -235,7 +235,12 @@ pool. The `full` column measures a separate search.
 
 From `lab/interop`, use the executable built above to exercise the three
 development questions without model files. This example generates
-synthetic scores and writes only the ordered IDs, scores and tie markers.
+synthetic scores and writes a source digest followed by IDs, scores and tie markers.
+The required `sources-sha256` line covers the ordered note IDs and exact
+whole-note bytes plus the question IDs and text. It excludes judgments.
+Regenerate disposable archives that lack the header. Never attach a new
+header to old rankings. The digest detects stale inputs but cannot verify
+who generated the scores or grant access.
 
 ```sh
 .blood/paraphrases synthetic > .blood/synthetic.txt
@@ -256,8 +261,8 @@ replayed as an archive.
 
 From `lab/interop` after the O1 build, run the native [process test](lab/grade_tests.blood)
 in a disposable package. Use only the executable you just built. The test
-checks swapped question IDs and corruption at the end of the third block.
-Both must fail without printing partial grades or modifying the archive.
+checks missing and invalid headers, swapped question IDs and final-row damage.
+All must fail without printing partial grades or modifying the archive.
 
 ```sh
 (
