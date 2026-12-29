@@ -589,3 +589,23 @@ output only.
 A separate clean clone of ca2da3d passed the 40 workspace tests. With a
 fresh package cache, the optional lab fetched its three dependencies,
 kept the lock unchanged and passed all nine tests on native and VM.
+
+## Paraphrase development set · observed before CPU scoring
+
+The [invented notes and prompts](lab/interop/joint/paraphrase_tests.blood)
+are independent of the sealed repair reserve. Each query has one intended
+target among 12 notes. On Blood 0.0.26 with Avidity bd86cf8 and Affinity
+e7e4291, the lexical pool of up to five has the following contents.
+
+| Query | Target | Ordered lexical IDs | Target rank |
+| --- | --- | --- | --- |
+| Bike maintenance price? | B | A, B | 2 |
+| Where can I leave bags? | C | none | absent |
+| Cafe closing time? | E | E, F | 1 |
+
+Both nonempty pools tie at one lexical point. Only two targets can move
+within these pools. A result for C in the full ranking cannot count as a
+promotion. A synthetic axis test checks this distinction. The caller
+reranks the actual small pool and checks every ID and signed score against
+the corresponding subsequence of the full result. This invariant assumes
+the same query and unchanged, untruncated document embeddings in both calls.

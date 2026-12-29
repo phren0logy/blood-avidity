@@ -1,0 +1,94 @@
+namespace joint
+
+// Development examples fixed before running the CPU encoder. One target each.
+priv fn notes() -> Vec<avidity.Passage> {
+    [
+        avidity.Passage { id: "A", text: "Bike parking is outside." },
+        avidity.Passage { id: "B", text: "Bike repairs cost ten dollars." },
+        avidity.Passage { id: "C", text: "Store luggage downstairs." },
+        avidity.Passage { id: "D", text: "Store hours vary." },
+        avidity.Passage { id: "E", text: "The cafe shuts at noon." },
+        avidity.Passage { id: "F", text: "The cafe sells tea." },
+        avidity.Passage { id: "G", text: "Dogs need leashes." },
+        avidity.Passage { id: "H", text: "Bus fare is free." },
+        avidity.Passage { id: "I", text: "Tickets expire Monday." },
+        avidity.Passage { id: "J", text: "Rent helmets upstairs." },
+        avidity.Passage { id: "K", text: "Water fountains near entrance." },
+        avidity.Passage { id: "L", text: "Showers require coins." }
+    ]
+}
+
+priv struct Prompt {
+    text: str
+    target: str
+}
+
+priv fn prompts() -> Vec<Prompt> {
+    [
+        Prompt { text: "Bike maintenance price?", target: "B" },
+        Prompt { text: "Where can I leave bags?", target: "C" },
+        Prompt { text: "Cafe closing time?", target: "E" }
+    ]
+}
+
+test "paraphrases fix two competing pools and one lexical miss without a model" {
+    let docs = notes()
+    let q = prompts()
+    let bikes = avidity.lexical(q[0].text, 5, docs)?
+    assert bikes == [overlap("A",1), overlap("B",1)]
+    assert avidity.lexical(q[1].text, 5, docs)?.is_empty()
+    assert avidity.lexical(q[2].text, 5, docs)? == [overlap("E",1), overlap("F",1)]
+}
+
+priv fn paired(p: avidity.Passage, e: affinity.Embedding) -> avidity.Candidate from { p, e } {
+    avidity.Candidate { id: p.id, document: borrowed(e) }
+}
+
+// Compare the actual caller's small pool with restriction of the full ranking.
+// Keep embeddings alive for both borrowed calls. Join targets only afterward.
+priv fn compare_pools(mut t: Trial, docs: [avidity.Passage], vectors: [affinity.Embedding], q: Prompt, query: affinity.Embedding) -> Row fails { avidity.InputError, avidity.VectorError } {
+    assert docs.len() == vectors.len() && !query.metadata().truncated
+    let lex = avidity.lexical(q.text, docs.len(), docs)?
+    let all: Vec<avidity.Candidate> = []
+    let small: Vec<avidity.Candidate> = []
+    for i in 0..docs.len() {
+        assert !vectors[i].metadata().truncated
+        all.push(paired(docs[i], vectors[i]))
+        for j in 0..lex.len() {
+            if j == 5 { break }
+            if docs[i].id == lex[j].id {
+                small.push(paired(docs[i], vectors[i]))
+            }
+        }
+    }
+    let direct = avidity.rerank(borrowed(query), 5, small)?
+    let full = avidity.rerank(borrowed(query), docs.len(), all)?
+    let seen: u64 = 0
+    for h in full {
+        for c in small {
+            if c.id == h.id {
+                assert direct[seen].id == h.id && direct[seen].score == h.score
+                seen += 1
+            }
+        }
+    }
+    assert seen == direct.len()
+    judge(mut t, .Some(q.target.clone()), lex, full)
+}
+
+test "invented axes distinguish a promotion from a retrieval miss" {
+    let docs = notes()
+    let vectors: Vec<affinity.Embedding> = []
+    for d in docs {
+        let x: f32 = if d.id == "B" { 1.0 } else { -1.0 }
+        vectors.push(input(.Document, [0], [x,0.0], "demo", 2, "d")?)
+    }
+    let query = input(.Query, [0], [1.0,0.0], "demo", 2, "q")?
+    let t = Trial {}
+    let q = prompts()
+    let bikes = compare_pools(mut t, docs, vectors, q[0], query)?
+    let bags = compare_pools(mut t, docs, vectors, q[1], query)?
+    assert bikes.before.rank == 2 && bikes.after.rank == 1
+    assert bags.before.rank == 0 && bags.after.rows == 0 && bags.full.rank == 3
+    assert t.promoted == 1 && t.absent == 1
+}
