@@ -1315,3 +1315,54 @@ and 12 and at the final output. The absolute tolerance per component was
 compares two scoring methods on the same upstream rows. No score difference
 between the two encoders was measured here. The result does not extend to
 other inputs, backends or older development revisions.
+
+## Two saved references and close scores · observed
+
+On beefmarchy, Codex used Blood 0.0.26 (#9278c48e) and byte-identical
+copies of Avidity 0328c13 [MaxSim](avidity/maxsim.blood) and
+[ID validation](avidity/lib.blood) in a disposable Blood caller. The only
+inputs were existing final rows for the invented query `a!` and document
+`a!1` at model revision `7bba8e7`. The caller checked both manifest hashes
+and all four payload hashes and lengths before decoding 3 × 128 F32 values
+per matrix. Query positions were [0,1,2] and document positions [0,1,3].
+The [Affinity comparison](https://github.com/phren0logy/blood-affinity/blob/7dcfbbc751bf34ee559113d6d2376a0fa2644225/CLAIMS.md)
+explains the reference prose error. Its frozen code drops token ID 0
+at position 2.
+
+For each pair, `maxsim` and single-candidate `rerank` agreed exactly.
+The upstream runtime scored **1.8445810323482053**. The independent Blood
+reference (F64 arithmetic exported as F32) scored **1.84458111836627**.
+The absolute gap was **8.601806467112283e-8**. Peak absolute coordinate
+differences were below 6.706e-8 for the query and 8.941e-8 for the document.
+The native Affinity CPU final rows were unavailable for direct scoring.
+The independent Blood reference is a separate implementation.
+
+### Conditional error bound
+
+Assume each corresponding coordinate differs by at most 9e-8, both sets
+pass the unit check and row correspondence is fixed. In exact arithmetic
+the change in a dot product is bounded by
+`2 × sqrt(1.00001) × sqrt(128) × 9e-8`. Expand the difference as
+`(q' − q) · d' + q · (d' − d)` and apply Cauchy–Schwarz. Taking a maximum
+cannot increase the largest absolute change, even if the winning row
+changes. Summing three maxima gives less than **6.2e-6**. This also bounds
+the native comparison under those assumptions using Affinity's reported
+peak. It is an analytical estimate, with no floating-point roundoff proof
+or measured native score. Two candidates each within that bound need a
+gap greater than twice the bound to guarantee unchanged order from this
+estimate alone. A single document cannot demonstrate ranking agreement.
+
+### Exact ties and the cutoff
+
+The [synthetic regression](avidity/maxsim_tests.blood) uses a query and
+p2 of [1, 2⁻¹⁴] and p1 of [1, 0]. Both squared norms meet the validator's
+tolerance. Scores 1 + 2⁻²⁸ and 1 round to the same F32. The F64 comparison
+puts p2 first in either input order. Giving p1 the same vector as p2
+makes p1 win at limit one. No epsilon or model-specific rule is involved.
+
+The test passed on native and VM. In a disposable copy, rounding each
+score to F32 before sorting failed the first ID assertion with p1 instead
+of p2. Restoring the original scorer passed the uncached workflow with
+the repair fixture excluded. The [Fibril consumer at 818c8a3](https://github.com/phren0logy/blood-fibril/blob/818c8a319058b0523e0f52a9538e168bf6b15a27/fibril/rerank.blood)
+checks descending F64 scores and requires ascending IDs only for exact
+ties. Its Avidity pin bd86cf8 has the same arithmetic and comparator.

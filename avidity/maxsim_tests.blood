@@ -153,6 +153,23 @@ test "rerank orders all-negative ties by opaque ID and retains zero" {
     assert first[0].id == "z" && first[0].score == 0.0
 }
 
+test "a sub-F32 score gap survives sorting and the cutoff in either input order" {
+    // Each small coordinate is exactly 2^-14. Rounding the dot to F32
+    // would erase 2^-28 and let p1 win by ID.
+    let q = axes(.Query, [0], [1.0, 0.00006103515625])
+    let flat = axes(.Document, [0], [1.0, 0.0])
+    let raised = axes(.Document, [0], [1.0, 0.00006103515625])
+    let a = candidate("p1", flat)
+    let b = candidate("p2", raised)
+    let hits = rerank(q.as_view(), 2, [a, b])?
+    assert hits[0].id == "p2" && hits[0].score == 1.0 + 1.0 / 268435456.0
+    assert hits[1].id == "p1" && hits[1].score == 1.0
+    assert hits[0].score.to_f32() == hits[1].score.to_f32()
+    assert rerank(q.as_view(), 1, [a, b])?[0].id == "p2"
+    assert rerank(q.as_view(), 1, [b, a])?[0].id == "p2"
+    assert rerank(q.as_view(), 1, [b, candidate("p1", raised)])?[0].id == "p1"
+}
+
 test "rerank rejects invalid candidates even beyond the display limit" {
     let q = axes_query()
     let d = axes(.Document, [2], [1.0, 0.0])
