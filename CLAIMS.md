@@ -1772,3 +1772,29 @@ Subtraction estimates the cost of stages, including compiler effects.
 Line sampling was unavailable because the host lacked perf. No production
 code changed. Any future optimization must retain case folding, the scoped
 tie order and the caller's original excerpt positions.
+
+### Fibril scope change after the integer sort cleanup · observed
+
+Blood 0.0.26 `9278c48e` ran the same disposable MemFs test against
+[Fibril b785d98](https://github.com/phren0logy/blood-fibril/tree/b785d981c4c8328d83a486d8376655d16d6a34eb)
+with Avidity `5418991` and `8b215b7`. Both frozen fetches verified 27
+dependencies. The second export changed both Avidity references (fibril
+and online) and only Avidity's lock entry.
+
+Using Fibril's two-file `notes_catalogue()`, grant a.md and b.md in order.
+Put `CAFÉ ΟΔΟΣ ПРУД 東京` and `K 東京 «CAFÉ» Ⱥ` in a.md separated by
+two line feeds, and `ẞ ПРУД ΟΔΟΣ` in b.md. Only b.md has the home tag.
+Both revisions gave the following results for `café οδος пруд 東京 café`.
+
+- [Browser lookup](https://github.com/phren0logy/blood-fibril/blob/b785d981c4c8328d83a486d8376655d16d6a34eb/fibril/browse.blood#L59)
+  opened a.md at [0..30] and [32..55], then b.md at [0..21].
+- The [CLI page](https://github.com/phren0logy/blood-fibril/blob/b785d981c4c8328d83a486d8376655d16d6a34eb/fibril/picker.blood#L63)
+  with two visible hits kept the second a.md excerpt, announced the tie
+  and held p3 at score two for expansion. Row three could not be opened.
+- In the same search state, lookup with `#home` followed by the query
+  returned only file #1 at score two. Row one opened b.md at [0..21].
+  Rows two and three were unavailable and the expansion was cleared.
+
+The [library regression](avidity/lexical_tests.blood) covers the ordering
+rule. This caller check exercised the browser and CLI page functions in
+memory. Desktop lookup asks for all hits. No window rendering was tested.
