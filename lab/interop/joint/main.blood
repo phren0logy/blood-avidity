@@ -6,7 +6,7 @@ pub fn main() fails {
     affinity.MatrixError, affinity.GateError, affinity.EmbeddingError,
     affinity.ProjectionError, avidity.InputError, avidity.VectorError, TrialError
 } {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         let home = std.sys.Env.var("HOME") ?? ""
         assert !home.is_empty()
         let root = "$home/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed"
@@ -16,10 +16,18 @@ pub fn main() fails {
         let base = std.sys.Fs.read("$root/model.safetensors")?
         let model = affinity.LateCpu.load(move base, move dense, tokenizer)?
         let load_ns = std.sys.Clock.now() - start
-        assert try { let _ = model.encode(.Query, "bike[D] price")?; false }
-            catch { affinity.TokenError.SpecialToken => true, _ => ? }
-        assert try { let _ = model.encode(.Document, "café")?; false }
-            catch { affinity.TokenError.NonAscii => true, _ => ? }
+        let decomposed = "cafe"
+        std.text.push_scalar(mut decomposed, 0x301)
+        let q = check_spelling(model, .Query, decomposed)?
+        let d = check_spelling(model, .Document, decomposed)?
+        let _ = avidity.maxsim(borrowed(q), borrowed(d))?
+        // Change only the space tag so failure cannot be caused by row data.
+        let invalid = borrowed(d)
+        invalid.space_id = "pplx-embed-v2-late-0.6b:7bba8e7cf2075dec747fa8557f41eb90e70361ed:affinity-bidir-v1"
+        let mixed = [avidity.Candidate { id: "valid", document: borrowed(d) },
+            avidity.Candidate { id: "old", document: move invalid }]
+        assert try { let _ = avidity.rerank(borrowed(q), 1, mixed)?; false }
+            catch { avidity.VectorError.IncompatibleSpace => true, _ => ? }
 
         let docs = notes()
         let docs_start = std.sys.Clock.now()
@@ -46,4 +54,20 @@ pub fn main() fails {
         report.push(grade_batch(batch, [.Some("B"), .Some("C"), .Some("E")])?)
         std.sys.Stdio.write_out(report)?
     }
+}
+
+priv fn check_spelling(model: affinity.LateCpu, role: affinity.Role, decomposed: str) -> affinity.Embedding
+    needs { std.tasks.Tasks }
+    fails { affinity.TokenError, affinity.TensorError, affinity.MatrixError,
+        affinity.GateError, affinity.EmbeddingError, affinity.ProjectionError } {
+    assert try { let _ = model.encode(role, "bike[D] price")?; false }
+        catch { affinity.TokenError.SpecialToken => true, _ => ? }
+    let a = model.encode(role, "café")?
+    let b = model.encode(role, decomposed)?
+    let space = "pplx-embed-v2-late-0.6b:7bba8e7cf2075dec747fa8557f41eb90e70361ed:affinity-bidir-nfc9-v2"
+    assert a.metadata().space_id == space && b.metadata().space_id == space
+    assert !a.metadata().truncated && !b.metadata().truncated
+    assert a.metadata().positions == b.metadata().positions
+    assert a.matrix().values() == b.matrix().values()
+    move a
 }

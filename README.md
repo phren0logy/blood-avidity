@@ -169,20 +169,25 @@ Affinity checks all three files before encoding. The program downloads
 nothing and reports errors instead of substituting lexical results.
 The regular lab tests need none of these files.
 
+The optional encoder applies Unicode 9 NFC. Before ranking, the program
+checks both spellings of “café” in both roles and rejects the previous
+embedding space. Recreate disposable vectors after changing the encoder.
+Lexical matching keeps its existing ASCII rules.
+
 After the checks above, stay in `lab/interop`. Build with explicit
 optimization level 1 to avoid the Clang 23.1.5 warning at levels 2 and 3.
 
 ```sh
 mkdir -p .blood
 blood build joint.main --opt 1 -o .blood/paraphrases
-.blood/paraphrases
+BLOOD_THREADS=8 .blood/paraphrases
 ```
 
-In the [optimized run](CLAIMS.md#optimized-cpu-replay--observed),
+In the [eight-worker run](CLAIMS.md#unicode-9-caller--observed),
 the bike repair note rose from second to first and the cafe note stayed
 first. The luggage query had no lexical matches. Searching all 12 notes
 separately ranked luggage storage first. Encoding the 12 notes took about
-4.83 seconds and each query took 0.42–0.49 seconds on the shared test machine.
+1.17 seconds and each query took 54–60 milliseconds on the shared test machine.
 
 The report starts with all three orders for each query, before showing
 timings or judgments. Brackets give the number of returned rows.

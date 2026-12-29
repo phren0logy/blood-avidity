@@ -292,9 +292,13 @@ The adapter now lives in its own [workspace](lab/interop/workspace.blood).
 Pinning both published packages there avoids copying source trees and keeps
 tokenizer dependencies out of the core library. This checks the pinned pair.
 Run root verification separately to exercise current local edits. The lab
-calls Affinity for ASCII splitting, retained positions and projection, then
-passes borrowed embeddings to the same public scorer. No production entry
-point or alternate tokenizer is needed.
+calls Affinity for Unicode 9 NFC, tokenization, retained positions and
+projection, then passes borrowed embeddings to the same public scorer.
+The optional executable provides `std.tasks.PoolTasks`. Its manifest
+declares `.Scheduler` and grants that capability to the Affinity dependency.
+Neither the lexical library nor the ranking API needs a scheduler.
+Both roles use the same new space. Recompute old vectors without
+retagging them.
 
 ## Lexical scaling review
 

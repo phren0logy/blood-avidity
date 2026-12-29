@@ -738,3 +738,30 @@ fixture worker (source blob 327ca0ecbd4e5faf96bd590a5c31cdf1f9314a41)
 built with `--opt 1`. Fixture mode emitted the luggage query and all
 12 notes without loading a model. Root verification and a separate VM
 run each passed 41 tests. No live acceptance trial was repeated.
+
+## Unicode 9 caller · observed
+
+A fresh checkout with Avidity 425325b and Affinity f964c39 fetched three
+dependencies into an empty cache, preserved the lock and passed frozen
+fetch. Blood 0.0.26 (#9278c48e) passed all 13 regular lab checks on native
+and VM with clean lint. The [byte-alphabet regression](lab/interop/joint/axes.blood)
+checks both roles. Composed and decomposed café produce the same IDs and
+positions. U+11935 followed by U+11930 remains separate under Unicode 9,
+yielding nine tokens including the role marker versus five for U+11938.
+This distinguishes a composition introduced after the pinned version.
+
+The [CPU program](lab/interop/joint/main.blood) rebuilt all vectors from
+the authorized local files. For each role, both spellings produced equal
+positions and equal matrix values without truncation. Both roles rejected
+an embedded `[D]` marker and used `affinity-bidir-nfc9-v2` in the space ID.
+The query and document scored together. Changing only the second candidate's
+space tag to the former v1 identity rejected the entire pool at limit one.
+
+One Linux x86-64 run at `--opt 1` with `BLOOD_THREADS=8` took 3.285 s to
+read, verify and load the files and 1.165 s to encode the 12 notes after
+the spelling checks. Query encoding took 54.3, 60.1 and 59.0 ms in prompt
+order. Ranking and the paired check took 52, 50 and 55 µs, excluding grading.
+B rose from second to first, C remained absent in the lexical pool and E
+stayed first. The separate full search ranked each target first. This
+single run establishes neither general relevance nor upstream tokenizer
+or model parity. The repair reserve remains sealed.
