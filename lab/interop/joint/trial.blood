@@ -248,20 +248,27 @@ priv fn summary(name: str, c: Counts) -> str {
 
 // Join only after the whole ordered batch is available. A rejected batch
 // returns neither earlier rows nor running totals.
-priv fn grade_batch(batch: [Ranking], labels: [Option<str>]) -> str fails { TrialError } {
+priv fn grade_batch(batch: [Ranking], labels: [Prompt]) -> str fails { TrialError } {
     if batch.is_empty() || labels.len() != batch.len() { fail .Incomplete }
     let t = Trial {}
+    let keys: Map<str, u64> = Map.new()
+    for i in 0..labels.len() {
+        if labels[i].id.is_empty() || keys.contains(labels[i].id) { fail .InvalidQuestion }
+        keys.insert(labels[i].id.clone(), i)
+    }
     let report = "question,target,pool,lexical,restricted,full\n"
     for i in 0..batch.len() {
         let r = batch[i]
-        if labels[i] is .Some(id) {
+        let .Some(index) = keys.remove(r.question) else { fail .InvalidQuestion }
+        let target = labels[index].target
+        if target is .Some(id) {
             let found = false
             for h in r.full { if id == h.id { found = true } }
             if !found { fail .UnknownTarget }
         }
-        let row = judge(mut t, labels[i], r.lexical, r.full)
-        let label = labels[i] ?? "-"
-        report.push("Q${i+1},$label,${row.before.rows},${row.before.rank},${row.after.rank},${row.full.rank}\n")
+        let row = judge(mut t, target, r.lexical, r.full)
+        let label = target ?? "-"
+        report.push("${r.question},$label,${row.before.rows},${row.before.rank},${row.after.rank},${row.full.rank}\n")
     }
     report.push("questions=${t.questions} controls=${t.controls}\n")
     report.push(summary("lexical", t.lexical))

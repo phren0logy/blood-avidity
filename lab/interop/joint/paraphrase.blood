@@ -19,34 +19,27 @@ priv fn notes() -> Vec<avidity.Passage> {
 }
 
 priv struct Prompt {
+    id: str
     text: str
-    target: str
+    target: Option<str>
 }
 
 priv fn prompts() -> Vec<Prompt> {
     [
-        Prompt { text: "Bike maintenance price?", target: "B" },
-        Prompt { text: "Where can I leave bags?", target: "C" },
-        Prompt { text: "Cafe closing time?", target: "E" }
+        Prompt { id: "Q1", text: "Bike maintenance price?", target: .Some("B") },
+        Prompt { id: "Q2", text: "Where can I leave bags?", target: .Some("C") },
+        Prompt { id: "Q3", text: "Cafe closing time?", target: .Some("E") }
     ]
-}
-
-// These three public examples each have one answer. Extract the key only
-// after rendering the ungraded rankings in the same question order.
-priv fn development_labels(questions: [Prompt]) -> Vec<Option<str>> {
-    let labels: Vec<Option<str>> = []
-    for q in questions { labels.push(.Some(q.target.clone())) }
-    move labels
 }
 
 test "development answers follow their questions when the batch order changes" {
     let q = prompts()
     let reordered = [q[1].clone(), q[2].clone(), q[0].clone()]
-    let labels = development_labels(reordered)
+
     let docs = notes()
-    assert reordered[0].text == "Where can I leave bags?" && labels[0] == .Some(docs[2].id.clone())
-    assert reordered[1].text == "Cafe closing time?" && labels[1] == .Some(docs[4].id.clone())
-    assert reordered[2].text == "Bike maintenance price?" && labels[2] == .Some(docs[1].id.clone())
+    assert reordered[0].text == "Where can I leave bags?" && reordered[0].target == .Some(docs[2].id.clone())
+    assert reordered[1].text == "Cafe closing time?" && reordered[1].target == .Some(docs[4].id.clone())
+    assert reordered[2].text == "Bike maintenance price?" && reordered[2].target == .Some(docs[1].id.clone())
 }
 
 test "paraphrases fix two competing pools and one lexical miss without a model" {
@@ -64,15 +57,16 @@ priv fn paired(p: avidity.Passage, e: affinity.Embedding) -> avidity.Candidate f
 
 // Only owned IDs and scores survive the borrowed calls. No judgments enter.
 priv struct Ranking {
+    question: str
     lexical: Vec<avidity.Hit>
     restricted: Vec<avidity.MaxSimHit>
     full: Vec<avidity.MaxSimHit>
 }
 
 @derive(Copy)
-priv enum TrialError { Incomplete, Truncated, UnknownTarget }
+priv enum TrialError { Incomplete, Truncated, UnknownTarget, InvalidArchive, InvalidQuestion }
 
-priv fn rank_pools(docs: [avidity.Passage], vectors: [affinity.Embedding], text: str, query: affinity.Embedding) -> Ranking fails { avidity.InputError, avidity.VectorError, TrialError } {
+priv fn rank_pools(docs: [avidity.Passage], vectors: [affinity.Embedding], id: str, text: str, query: affinity.Embedding) -> Ranking fails { avidity.InputError, avidity.VectorError, TrialError } {
     if docs.len() != 12 || docs.len() != vectors.len() { fail .Incomplete }
     if query.metadata().truncated { fail .Truncated }
     let lex = avidity.lexical(text, docs.len(), docs)?
@@ -100,7 +94,7 @@ priv fn rank_pools(docs: [avidity.Passage], vectors: [affinity.Embedding], text:
         }
     }
     assert seen == direct.len()
-    Ranking { lexical: move lex, restricted: move direct, full: move full }
+    Ranking { question: id.clone(), lexical: move lex, restricted: move direct, full: move full }
 }
 
 // This text format is only for the fixed, space-free IDs in this lab.
@@ -116,20 +110,22 @@ priv fn signed_order(hits: [avidity.MaxSimHit]) -> str {
 priv fn raw_orders(batch: [Ranking], expected: u64) -> str fails { TrialError } {
     if expected == 0 || batch.len() != expected { fail .Incomplete }
     let report = ""
+    let ids: Set<str> = Set.with_capacity(expected)
     for i in 0..batch.len() {
         let r = batch[i]
-        report.push("Q${i+1} lexical[${r.lexical.len()}]")
+        if r.question.is_empty() || !ids.insert(r.question.clone()) { fail .InvalidQuestion }
+        report.push("${r.question} lexical[${r.lexical.len()}]")
         for j in 0..r.lexical.len() {
             let tie = if j > 0 && r.lexical[j].score == r.lexical[j-1].score { "=" } else { " " }
             report.push("$tie${r.lexical[j].id}:${r.lexical[j].score}")
         }
-        report.push("\nQ${i+1} restricted[${r.restricted.len()}]${signed_order(r.restricted)}\n")
-        report.push("Q${i+1} full[${r.full.len()}]${signed_order(r.full)}\n")
+        report.push("\n${r.question} restricted[${r.restricted.len()}]${signed_order(r.restricted)}\n")
+        report.push("${r.question} full[${r.full.len()}]${signed_order(r.full)}\n")
     }
     move report
 }
 
-test "invented axes distinguish a promotion from a retrieval miss" {
+priv fn synthetic_rankings() -> Vec<Ranking> fails { affinity.MatrixError, affinity.EmbeddingError, avidity.InputError, avidity.VectorError, TrialError } {
     let docs = notes()
     let vectors: Vec<affinity.Embedding> = []
     for d in docs {
@@ -139,23 +135,34 @@ test "invented axes distinguish a promotion from a retrieval miss" {
     let query = input(.Query, [0], [1.0,0.0], "demo", 2, "q")?
     let q = prompts()
     let batch: Vec<Ranking> = []
-    batch.push(rank_pools(docs, vectors, q[0].text, query)?)
-    assert (try raw_orders(batch, 2)) is .Err(.Incomplete)
-    batch.push(rank_pools(docs, vectors, q[1].text, query)?)
+    for item in q { batch.push(rank_pools(docs, vectors, item.id, item.text, query)?) }
+    move batch
+}
+
+test "invented axes distinguish a promotion from a retrieval miss" {
+    let all = synthetic_rankings()?
+    let batch = all[0..2]
+    let q = prompts()
+    assert (try raw_orders(batch[0..1], 2)) is .Err(.Incomplete)
     let raw = raw_orders(batch, 2)?
     assert raw.starts_with("Q1 lexical[2] A:1=B:1\nQ1 restricted[2] B:")
     assert raw.contains("Q2 lexical[0]\nQ2 restricted[0]\nQ2 full[12] B:")
     assert !raw.contains("target")
-    assert (try grade_batch(batch, [.Some("B")])) is .Err(.Incomplete)
-    assert (try grade_batch(batch, [.Some("B"), .Some("missing")])) is .Err(.UnknownTarget)
-    let grades = grade_batch(batch, [.Some("B"), .Some("C")])?
+    assert (try grade_batch(batch, q[0..1])) is .Err(.Incomplete)
+    q[1].target = .Some("missing")
+    assert (try grade_batch(batch, q[0..2])) is .Err(.UnknownTarget)
+    q[1].target = .Some("C")
+    let grades = grade_batch(batch, q[0..2])?
     assert grades.contains("Q1,B,2,2,1,1\nQ2,C,0,0,0,3\n")
     assert grades.contains("up=1 down=0 unchanged=0 absent=1")
-    let changed = grade_batch(batch, [.Some("A"), .None])?
+    q[0].target = .Some("A")
+    q[1].target = .None
+    let changed = grade_batch(batch, q[0..2])?
     assert changed.contains("questions=1 controls=1")
     assert changed.contains("controls_nonempty=1 controls_rows=12")
     assert changed.contains("first_if_included=1/1")
-    assert grade_batch(batch, [.None, .None])?.contains("first_if_included=undefined")
+    q[0].target = .None
+    assert grade_batch(batch, q[0..2])?.contains("first_if_included=undefined")
     assert changed.contains("up=0 down=1 unchanged=0 absent=0")
     assert raw_orders(batch, 2)? == raw
 }
@@ -167,12 +174,12 @@ test "missing or clipped vectors abort ranking even outside lexical results" {
     for i in 0..11 {
         vectors.push(input(.Document, [0], [1.0,0.0], "demo", 2, "d")?)
     }
-    assert try { let _ = rank_pools(docs, vectors, "bike", q)?; false }
+    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
         catch { TrialError.Incomplete => true, _ => ? }
     let matrix = affinity.Matrix.from_vec(1, 2, [1.0,0.0], 8)?
     vectors.push(affinity.Embedding.new(move matrix, affinity.Metadata {
         role: .Document, positions: [0], truncated: true, model_revision: "d", space_id: "demo"
     })?)
-    assert try { let _ = rank_pools(docs, vectors, "bike", q)?; false }
+    assert try { let _ = rank_pools(docs, vectors, "Q1", "bike", q)?; false }
         catch { TrialError.Truncated => true, _ => ? }
 }

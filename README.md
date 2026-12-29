@@ -199,6 +199,25 @@ Ranks start at one. Zero means the target was absent. Only changes from
 `lexical` to `restricted` measure movement within an identical candidate
 pool. The `full` column measures a separate search.
 
+### Archive and grade in separate runs
+
+From `lab/interop`, use the executable built above to exercise the three
+development questions without model files. This example generates
+synthetic scores and writes only the ordered IDs, scores and tie markers.
+
+```sh
+.blood/paraphrases synthetic > .blood/synthetic.txt
+.blood/paraphrases grade .blood/synthetic.txt
+```
+
+For the optional CPU run, replace `synthetic` with `archive` and use a
+fresh output path. Keep the original archive with the exact source
+revision. The grader joins each three-line block to its development
+judgment by question ID. It preserves block order and rejects incomplete,
+duplicate or unknown questions. Use the raw archive alone as input.
+The default combined report includes timings and grades and cannot be
+replayed as an archive.
+
 ## Replay the lexical experiments
 
 The [lab](lab/policies/report.blood) keeps rejected policies outside the

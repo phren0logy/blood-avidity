@@ -1,0 +1,85 @@
+namespace joint
+
+// Only the invented fixture's ASCII handles and the exact raw_orders layout.
+// Rebuild the restricted order from the full one rather than trusting two scores.
+priv fn replay(raw: str, questions: [Prompt]) -> str fails { TrialError } {
+    let lines = raw.trim().split("\n")
+    if lines.len() != 3 * questions.len() { fail .Incomplete }
+    let batch: Vec<Ranking> = []
+    let docs = notes()
+    for i in 0..questions.len() {
+        let header = lines[3*i].split(" ")
+        if header.len() < 2 { fail .InvalidArchive }
+        let id = header[0]
+        let lexical: Vec<avidity.Hit> = []
+        let full: Vec<avidity.MaxSimHit> = []
+        let restricted: Vec<avidity.MaxSimHit> = []
+        let pool: Set<str> = Set.new()
+        for offset in [0u64, 2] {
+            let fields = lines[3*i+offset].replace("=", " ").split(" ")
+            let remaining: Set<str> = Set.new()
+            for d in docs { remaining.insert(d.id.clone()) }
+            for j in 2..fields.len() {
+                let pair = fields[j].split(":")
+                if pair.len() != 2 || !remaining.remove(pair[0]) { fail .InvalidArchive }
+                if offset == 0 {
+                    let score = std.num.parse_u64(pair[1]) ?? { fail .InvalidArchive }
+                    if score == 0 { fail .InvalidArchive }
+                    if !lexical.is_empty() {
+                        let prev = lexical[lexical.len()-1]
+                        if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
+                    }
+                    if lexical.len() < 5 { pool.insert(pair[0].clone()) }
+                    lexical.push(overlap(pair[0], score))
+                } else {
+                    let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidArchive }
+                    if !score.is_finite() { fail .InvalidArchive }
+                    if !full.is_empty() {
+                        let prev = full[full.len()-1]
+                        if prev.score < score || (prev.score == score && prev.id >= pair[0]) { fail .InvalidArchive }
+                    }
+                    full.push(signed(pair[0], score))
+                    if pool.contains(pair[0]) { restricted.push(signed(pair[0], score)) }
+                }
+            }
+        }
+        if full.len() != docs.len() { fail .Incomplete }
+        batch.push(Ranking { question: id.clone(), lexical: move lexical, full: move full, restricted: move restricted })
+    }
+    // Also checks row IDs, lengths, tie markers and the complete restricted order.
+    if raw_orders(batch, questions.len())? != raw { fail .InvalidArchive }
+    grade_batch(batch, questions)?
+}
+
+test "replay joins by question ID and rejects non-bijective or damaged orders" {
+    let q = prompts()
+    let batch = synthetic_rankings()?
+    let raw = raw_orders(batch, 3)?
+    let shuffled = [q[2].clone(), q[0].clone(), q[1].clone()]
+    assert replay(raw, shuffled)? == grade_batch(batch, q)?
+    let reversed = raw_orders([batch[2].clone(), batch[1].clone(), batch[0].clone()], 3)?
+    assert replay(reversed, q)?.contains("Q3,E,2,1,1,5\nQ2,C,0,0,0,3\nQ1,B,2,2,1,1\n")
+    assert (try replay(raw, q[0..2])) is .Err(.Incomplete)
+    assert (try replay(raw_orders(batch[0..2], 2)?, q)) is .Err(.Incomplete)
+    assert (try replay(raw, [q[0].clone(), q[0].clone(), q[2].clone()])) is .Err(.InvalidQuestion)
+    assert (try replay(raw.replace("Q2", "Q1"), q)) is .Err(.InvalidQuestion)
+    assert (try replay(raw.replace("Q2", "Q9"), q)) is .Err(.InvalidQuestion)
+    assert (try replay(raw.replace("Q2 full", "Q1 full"), q)) is .Err(.InvalidArchive)
+    assert (try replay(raw.replace("A:1=B:1", "B:1=A:1"), q)) is .Err(.InvalidArchive)
+    assert (try replay(raw.replace("restricted[2]", "restricted[1]"), q)) is .Err(.InvalidArchive)
+}
+
+test "identical orders can have different judgments and a target can repeat" {
+    let batch = synthetic_rankings()?
+    let control = batch[0].clone()
+    control.question = "Q3"
+    let raw = raw_orders([batch[0].clone(), move control, batch[1].clone()], 3)?
+    let q = prompts()
+    q[2].target = .None
+    q[1].target = .Some("B")
+    let grades = replay(raw, [q[2].clone(), q[1].clone(), q[0].clone()])?
+    // A positional join swaps the first two judgments without changing totals.
+    assert grades.contains("Q1,B,2,2,1,1\nQ3,-,2,0,0,0\nQ2,B,0,0,0,1\n")
+    assert grades.contains("questions=2 controls=1")
+    assert grades.contains("up=1 down=0 unchanged=0 absent=1")
+}

@@ -2,11 +2,22 @@ namespace joint
 
 // Explicit opt-in only. No application data, model downloads or automatic fallback.
 pub fn main() fails {
-    std.sys.IoError, affinity.AssetError, affinity.TensorError, affinity.TokenError,
+    std.sys.IoError, std.Malformed, affinity.AssetError, affinity.TensorError, affinity.TokenError,
     affinity.MatrixError, affinity.GateError, affinity.EmbeddingError,
     affinity.ProjectionError, avidity.InputError, avidity.VectorError, TrialError
 } {
     provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args == ["synthetic"] {
+            std.sys.Stdio.write_out(raw_orders(synthetic_rankings()?, prompts().len())?)?
+            return
+        }
+        if args.len() == 2 && args[0] == "grade" {
+            let raw = std.sys.Fs.read_text(args[1])?
+            std.sys.Stdio.write_out(replay(raw, prompts())?)?
+            return
+        }
+        if !args.is_empty() && args != ["archive"] { fail .InvalidArchive }
         let home = std.sys.Env.var("HOME") ?? ""
         assert !home.is_empty()
         let root = "$home/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed"
@@ -45,13 +56,14 @@ pub fn main() fails {
             let query_start = std.sys.Clock.now()
             let query = model.encode(.Query, q.text)?
             let encoded = std.sys.Clock.now()
-            batch.push(rank_pools(docs, vectors, q.text, query)?)
+            batch.push(rank_pools(docs, vectors, q.id, q.text, query)?)
             let end = std.sys.Clock.now()
-            timings.push("Q${batch.len()},${encoded - query_start},${end - encoded}\n")
+            timings.push("${q.id},${encoded - query_start},${end - encoded}\n")
         }
         let report = raw_orders(batch, questions.len())?
+        if !args.is_empty() { std.sys.Stdio.write_out(report)?; return }
         report.push(timings)
-        report.push(grade_batch(batch, development_labels(questions))?)
+        report.push(grade_batch(batch, questions)?)
         std.sys.Stdio.write_out(report)?
     }
 }

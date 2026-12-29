@@ -772,3 +772,30 @@ B rose from second to first, C remained absent in the lexical pool and E
 stayed first. The separate full search ranked each target first. This
 single run establishes neither general relevance nor upstream tokenizer
 or model parity. The repair reserve remains sealed.
+
+## Development archive and replay · observed
+
+Before this change at 830955f the lab assigned question numbers from
+array positions. Reordering a saved batch could silently attach the wrong
+answer to a valid ranking. The [replay tests](lab/interop/joint/archive.blood)
+use three invented questions. A shuffled key leaves the grades identical.
+Reversing whole question blocks reverses the reported rows and preserves
+their targets. Missing, duplicate or unknown IDs, mismatched headings,
+out-of-order ties and inconsistent restricted counts are rejected.
+
+The [two-command exercise](README.md#archive-and-grade-in-separate-runs)
+on Blood 0.0.26 ran with an empty home directory. The synthetic query
+points toward B and away from all other documents. B moves from second to
+first, C stays outside the lexical pool with full rank three, and E stays
+first in its pool with full rank five. This checks the join without model
+inference. The grader reconstructs the restricted order and requires an
+exact round trip of the three lines per question. It assumes the frozen
+revision and original archive are intact. It cannot authenticate scores
+or detect deliberate relabeling of entire blocks. No repair data was used.
+
+An independent Mac review of 830955f proposed identical rankings for
+a control and an answerable question, plus another question with the same
+target. Swapping the first two judgments preserves every aggregate count.
+The exact-row regression passed. A disposable mutation using the batch
+index instead of the matched question index compiled and failed that
+specific row assertion.

@@ -493,10 +493,12 @@ absent targets separately. Full-pool results are descriptive only.
 1. **Keep judgments out of ranking.** The [lab caller](lab/interop/joint/main.blood)
    passes only text, passages and embeddings to the ranker. It retains owned
    IDs and scores for all queries, renders the complete ungraded order, then
-   extracts the targets from the same ordered development examples. This
-   avoids maintaining a second, positional answer key. Changing judgments
-   must leave those orders byte-identical. Failures return no partial report.
-   The sealed trial requires separate judgments joined by question ID.
+   joins targets by stable question ID. The [replay](lab/interop/joint/archive.blood)
+   consumes each key once, regardless of block or judgment order. A missing
+   judgment is an error. An explicit `.None` denotes a control.
+   Changing judgments must leave the archive byte-identical. Failures return
+   no partial grades. The public examples keep targets beside prompts.
+   The sealed trial requires separately held judgments and a frozen manifest.
 2. **Establish model parity before the holdout.** Affinity owns the independent
    upstream runtime comparison for query `a!` and document `a!1`. Record
    runtime and backend provenance, token IDs, masks, retained positions,
