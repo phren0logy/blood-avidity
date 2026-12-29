@@ -1,12 +1,12 @@
 namespace avidity
 
-// Generate all strings of up to four scalars, including four separators
-// and one word character of each UTF-8 width.
+// Four separators, all UTF-8 widths, and a length-changing fold onto K.
 @derive(Copy)
 priv struct ScannerInputs {}
 
 priv fn scan_agrees(text: str) -> bool {
-    let lower = std.text.ascii_lower_str(text)
+    let lower = fold_terms(text)
+    if lower != text.replace("K", "k").replace("K", "k") { return false }
     let cursor: u64 = 0
     let end: u64 = 0
     let word = ""
@@ -45,7 +45,7 @@ priv fn scan_agrees(text: str) -> bool {
 
 test "scoped paragraphs keep Unicode distinctions and original IDs across CRLF" {
     let items = [passage("p2", "sink—tile\r\ncafé"), passage("p10", "CAFÉ\r\nsink")]
-    assert lexical("SINK café", 2, items)? == [hit("p2", 2), hit("p10", 1)]
+    assert lexical("SINK café", 2, items)? == [hit("p10", 2), hit("p2", 2)]
     assert lexical("sink—tile", 2, items)? == [hit("p2", 2), hit("p10", 1)]
     assert lexical("cafe${std.text.from_scalar(0x301)}", 2, items)?.is_empty()
     assert lexical("...", 2, items)?.is_empty()
@@ -57,7 +57,7 @@ impl verify.Model<str, str> for ScannerInputs {
         let count: u64 = 0
         for _ in text.chars() { count += 1 }
         if count < 4 {
-            for ch in ["A", "é", "猫", "🦆", ",", "\t", "«", "—"] { out.push(ch.clone()) }
+            for ch in ["K", "K", "é", "猫", "🦆", ",", "\t", "«", "—"] { out.push(ch.clone()) }
         }
     }
     fn step(_m: Self, text: str, ch: str) -> Option<str> { .Some("$text$ch") }
@@ -72,8 +72,8 @@ test "scanner agrees with scalar boundaries through exhaustion" {
     let proof = verify.spec<ScannerInputs, str, str>(ScannerInputs {}).try_explore(.{})
     proof.verdict.assert_proved()
     assert proof.space.is_exhausted()
-    assert proof.space.states_len() == 4681
-    assert proof.space.generated_edges() == 4680
+    assert proof.space.states_len() == 7381
+    assert proof.space.generated_edges() == 7380
 }
 
 test "typographic separators work on both sides and preserve invisible controls" {
@@ -99,5 +99,32 @@ test "typographic separators work on both sides and preserve invisible controls"
         let item = [passage("p", text)]
         assert lexical("sink tile", 1, item)?.is_empty()
         assert lexical(text, 1, item)? == [hit("p", 1)]
+    }
+}
+
+test "simple folding joins case variants without changing sources or expanding words" {
+    let notes = [
+        passage("É", "CAFÉ hours changed."),
+        passage("é", "café café"),
+        passage("other", "cafe cafe${std.text.from_scalar(0x301)}")
+    ]
+    let both = [hit("É", 1), hit("é", 1)]
+    assert lexical("café", 3, notes)? == both
+    assert lexical("CAFÉ café", 3, notes)? == both
+    assert lexical("cafe", 3, notes)? == [hit("other", 1)]
+    assert notes[0].text == "CAFÉ hours changed." && notes[1].text == "café café"
+
+    // Kelvin sign shrinks from three bytes to one. U+023A grows from two to three.
+    for (a, b) in [("Ü", "ü"), ("Σ", "σ"), ("Σ", "ς"), ("МОСКВА", "москва"),
+                   ("K—CAFÉ", "k café"), ("Ⱥ—Ü", "ⱥ ü"), ("ẞ", "ß")] {
+        let count: u64 = if a.contains("—") { 2 } else { 1 }
+        assert lexical(a, 1, [passage("p", b)])? == [hit("p", count)]
+        assert lexical(b, 1, [passage("p", a)])? == [hit("p", count)]
+    }
+    assert lexical("Σ σ ς", 1, [passage("p", "ς σ Σ")])? == [hit("p", 1)]
+    for (a, b) in [("i", "İ"), ("I", "ı"), ("İ", "ı"), ("ß", "ss"),
+                   ("é", "e"), ("é", "e${std.text.from_scalar(0x301)}")] {
+        assert lexical(a, 1, [passage("p", b)])?.is_empty()
+        assert lexical(b, 1, [passage("p", a)])?.is_empty()
     }
 }

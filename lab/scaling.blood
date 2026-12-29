@@ -48,14 +48,34 @@ test "scope shifts displace and restore every winner across scales" {
     }
 }
 
-priv fn measure(mut b: std.perf.Bencher, n: u64, query: str) -> u64 {
-    let corpus = notes(n)
+priv fn measure_notes(mut b: std.perf.Bencher, corpus: [Passage], query: str) -> u64 {
     let sum: u64 = 0
     while b.step() {
         let hits = lexical(query, 5, corpus) ?? { return 0 }
         sum += hits[0].score
     }
     sum
+}
+
+priv fn measure(mut b: std.perf.Bencher, n: u64, query: str) -> u64 {
+    measure_notes(mut b, notes(n), query)
+}
+
+// Preserve every match and score while exercising non-ASCII text on every route.
+priv fn accented() -> Vec<Passage> {
+    let corpus = notes(32768)
+    for i in 0..corpus.len() {
+        corpus[i].text = corpus[i].text.replace("Route", "CAFÉ")
+    }
+    move corpus
+}
+
+test "accented context leaves all five medium query winners intact" {
+    assert correct(lexical(MEDIUM, 5, accented())?, 0, 4)
+}
+
+pub fn bench_32768_accented(mut b: std.perf.Bencher) -> u64 {
+    measure_notes(mut b, accented(), MEDIUM)
 }
 
 pub fn bench_64_short(mut b: std.perf.Bencher) -> u64 { measure(mut b, 64, SHORT) }
@@ -86,5 +106,11 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
             std.sys.Stdio.write_out("$n $score $allocations $bytes\n")?
         }
     }
+    let mixed = accented()
+    let before = std.perf.heap_bytes()
+    let hits = lexical(MEDIUM, 5, mixed) ?? { return 1 }
+    let bytes = std.perf.heap_bytes() - before
+    if !correct(hits, 0, 4) { return 1 }
+    std.sys.Stdio.write_out("accented 32768 4 $bytes\n")?
     0
 }

@@ -85,7 +85,7 @@ must be safe.
 ## First lexical baseline
 
 Start with a full scan. Apply the same word boundaries to query and passage
-text and fold ASCII uppercase to lowercase. Compare
+text and apply Unicode simple case folding to both. Compare
 complete terms so that `sink` misses `sinking`. Score one point per **distinct**
 query term present in a passage. Ignore repeated words on either side. Omit
 zero scores. A lexical reason means at least one term matched.
@@ -95,6 +95,15 @@ three and “Sink, sink!” scores one. This deliberately simple rule can overva
 common words. Save counterexamples for evaluation before changing the scorer.
 
 ### Word boundaries
+
+Fold a temporary copy before splitting. ASCII uses lowercase, and
+`std.text.fold_char` maps each non-ASCII scalar to one scalar under
+Unicode simple folding (C and S). For example Σ, σ and ς count as one
+term. The rule is locale independent. İ and ı remain distinct from i,
+and ß matches ẞ but does not expand to ss. No accents are removed.
+Composed é and e followed by a combining acute accent remain distinct.
+The folded text may have a different byte length. Scanner offsets stay
+inside that copy. Callers keep the original text, byte ranges and IDs.
 
 Split at bytes 9–13, space and printable ASCII punctuation. For non-ASCII
 scalars, split at Unicode whitespace (`std.text.is_whitespace`), guillemets
@@ -158,7 +167,7 @@ exercise Unicode equivalence and wildcard literals. The
 also considers fuzzy labels, aliases and recency. Keep model-free lookup
 available. Leave tag completion to the catalogue. Avidity can only score
 passage text, so a tag-like ID cannot create a match. The tradeoff is no
-typo tolerance, Unicode normalization or non-ASCII case folding.
+typo tolerance, Unicode normalization or locale-specific casing.
 See [word boundaries](#word-boundaries) for the separator set.
 
 Fibril keeps requests, mappings, vectors and results out of replication.

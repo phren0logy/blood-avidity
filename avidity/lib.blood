@@ -48,8 +48,27 @@ priv fn next_word(lower: str, mut offset: u64) -> Option<view str> from { lower 
     .None
 }
 
+// Scanner offsets belong to this temporary string. A fold can change byte length.
+priv fn fold_terms(text: str) -> str {
+    if std.text.is_ascii(text) { return std.text.ascii_lower_str(text) }
+    let out = std.text.Builder.with_capacity(text.len())
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 128 {
+            out.push_byte(std.text.ascii_lower(b))
+            i += 1
+        } else {
+            let decoded = std.text.decode_char(text, i)
+            out.push_char(std.text.fold_char(decoded.c))
+            i += decoded.len
+        }
+    }
+    out.finish()
+}
+
 priv fn index_query(query: str) -> Map<str, u64> {
-    let lower = std.text.ascii_lower_str(query)
+    let lower = fold_terms(query)
     let wanted: Map<str, u64> = Map.new()
     let offset: u64 = 0
     while next_word(lower, mut offset) is .Some(word) {
@@ -82,7 +101,7 @@ pub fn lexical(query: str, limit: u64, passages: [Passage]) -> Vec<Hit> fails { 
     let seen: Vec<u64> = Vec.filled(wanted.len(), 0)
     for i in 0..passages.len() {
         let p = passages[i]
-        let lower = std.text.ascii_lower_str(p.text)
+        let lower = fold_terms(p.text)
         let offset: u64 = 0
         let score: u64 = 0
         while next_word(lower, mut offset) is .Some(word) {

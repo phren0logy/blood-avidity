@@ -35,9 +35,9 @@ test "distinct matches outrank ties and opaque IDs use byte order" {
     assert lexical("sink", std.u64.MAX, tied)? == [hit("p10", 1), hit("p2", 1)]
 }
 
-test "ASCII delimiters and case folding preserve other UTF-8" {
+test "Unicode case folding preserves punctuation outside the separator set" {
     let items = [passage("a", "CAFé_猫,move\tsink"), passage("b", "CAFÉ 猫。")]
-    assert lexical("café 猫 move-sink", 2, items)? == [hit("a", 4)]
+    assert lexical("café 猫 move-sink", 2, items)? == [hit("a", 4), hit("b", 1)]
 }
 
 test "every ASCII byte between multibyte words preserves both slice boundaries" {
@@ -98,8 +98,8 @@ test "partial matches do not carry across skipped or reordered passages" {
         passage("v", "B a, b! b C cat CAFé café"),
         passage("w", "café")
     ]
-    assert lexical(query, 5, items)? == [hit("v", 5), hit("u", 3), hit("s", 2), hit("w", 1)]
-    assert lexical(query, 5, items[1..3])? == [hit("u", 3)]
+    assert lexical(query, 5, items)? == [hit("v", 5), hit("u", 3), hit("s", 2), hit("t", 1), hit("w", 1)]
+    assert lexical(query, 5, items[1..3])? == [hit("u", 3), hit("t", 1)]
     assert lexical(query, 5, [items[4].clone(), items[0].clone()])? == [hit("s", 2), hit("w", 1)]
 }
 

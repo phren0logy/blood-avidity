@@ -1599,3 +1599,59 @@ Neither a speedup nor unchanged latency is established. Per-call
 allocation counts and bytes matched at every size. Maximum benchmark
 RSS was 17.6 MiB for each build. Both release profiles with three runs
 and `--heap-live` peaked at 15.2 MiB tracked live heap and ended at zero.
+
+## Unicode simple case folding
+
+**Observed.** With Fibril a96da2f and Avidity 79a1f9e, the query
+`café` missed “CAFÉ hours changed.” The [new assertion](avidity/scanner_tests.blood)
+also failed on the old ranker. On beefmarchy with Blood 0.0.26 #9278c48e,
+[the updated ranker](avidity/lib.blood) (blob
+`81845e183b775c7de489e32dcd9827675c6d2a38`) matches both directions.
+Both callers scan a folded copy. Even if the byte length changes, the
+caller receives the original ID and never receives a folded byte offset.
+
+The [tests](avidity/scanner_tests.blood) cover É, Ü, Cyrillic, all three
+Greek sigma forms, shortening K to k and widening Ⱥ to ⱥ beside an em
+dash. İ and ı stay distinct from i and each other. ẞ matches ß, which
+does not match ss. Neither unaccented e nor e plus a combining acute
+accent matches composed é. Equivalent query terms count once. The
+[kitchen examples](avidity/kitchen_tests.blood) check the changed ties.
+The [lab term counter](lab/policies/comparison_tests.blood) shares the
+production fold. All seven festival reports remained byte-identical.
+
+**Bounded conformance proved.** The [scanner model](avidity/scanner_tests.blood)
+now uses K and K in place of A, with the other seven symbols unchanged.
+A literal replacement oracle checks the folded string before comparing
+words and offsets through exhaustion. Native and VM runs exhausted 7,381
+states and 7,380 edges over strings up to four scalars. Bypassing non-ASCII
+folding in a disposable copy violated the scanner invariant after one edge.
+This does not cover all Unicode inputs. Blood Oath 0.7.4 (BIR 32)
+reported `UNKNOWN` for `fold_terms --safety`, including the byte read and
+decoder advance. The earlier scanner proof gaps remain open.
+
+**Timing and memory observed.** Use the [scaling fixture](lab/scaling.blood)
+for both revisions with the setup in [larger workloads](#larger-synthetic-workloads).
+The accented variant replaces Route with CAFÉ in every passage, keeping
+the four-term query and its five expected winners unchanged. This measures
+scanning mixed text independently of extra matches. On logical CPU 8 we
+ran old, new, new, old with
+`blood bench -k 32768 --samples 15 --min-ms 35 --warmup-ms 50`.
+Each entry gives two medians in milliseconds for 32,768 passages.
+
+| Input | 79a1f9e | Simple folding |
+| --- | ---: | ---: |
+| ASCII, 1 term | 15.68, 21.14 | 18.86, 11.17 |
+| ASCII, 4 terms | 17.61, 22.62 | 15.22, 19.92 |
+| ASCII, 12 terms | 18.93, 22.19 | 17.32, 16.99 |
+| Accented, 4 terms | 15.86, 21.15 | 24.70, 30.01 |
+
+ASCII latency is inconclusive given host load and the Clang 23.1.5
+warning. Mixed text cost more than before. In a separate nine-sample
+comparison, processing ASCII bytes directly within mixed text took
+26.42 and 30.37 ms versus 35.49 and 37.64 ms decoding every scalar.
+The all-ASCII path still uses the standard lowercase routine.
+
+Both builds allocated 15,566,512 cumulative bytes per four-term call
+on either input. Maximum benchmark RSS was 17.6 MiB before and 17.7 MiB
+after. Three-run release profiles with `--heap-live` each peaked at
+15.2 MiB with zero tracked bytes at exit.

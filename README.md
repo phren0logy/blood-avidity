@@ -94,7 +94,10 @@ Passage `p2` contains all three words of the question. `p1` contains one.
 [`lexical`](avidity/lib.blood) splits questions and passages at whitespace,
 ASCII punctuation and [common typographic marks](DESIGN.md#word-boundaries).
 For example, `saffron` matches “saffron” inside curly quotes and `tile`
-matches `sink—tile`. Only ASCII letters ignore case. Each word of the question counts once, however
+matches `sink—tile`. Search ignores simple case differences, so `café`
+finds `CAFÉ`. Accents still matter. Plain `cafe` misses both, and an
+`e` followed by a separate accent still differs from `é`.
+Each distinct word of the question counts once, however
 often it appears. Passages with no matching word are left out. Equal scores are
 ordered by ID, comparing bytes. The limit applies last.
 
