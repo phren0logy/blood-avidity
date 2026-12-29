@@ -934,9 +934,15 @@ exit status and binary in disposable Blood checks without repeating inference.
 | Request | `3d77a738ceaf119a817f480775638ad631669a62fb9ac895ee91269bcd296800` |
 | Reply | `5b40aa40b428a7abbc90d7ffb6e9f09a8ac9d1cf11c8ee032e713d0d0d4fa840` |
 
-Fibril reported a different digest for a frozen rebuild in another
-directory. This timing applies only to the binary above. It establishes
-neither reproducible builds nor a picker deadline guarantee. The earlier
+Fibril reported two byte-identical frozen rebuilds at the original path,
+including one with a separate compiler database. A different build path
+appeared in DWARF debug information and the full digest changed. Fibril
+compared copies after removing debug sections and the GNU build ID and
+found the remaining bytes identical. Both builds refused malformed input,
+missing HOME and absent assets with empty stdout.
+
+The timing applies only to the binary above. It establishes no general
+picker deadline guarantee. The earlier
 duplicate run used different inputs, compiler settings and Affinity code.
 
 ## Weftbook scope and replay · observed
