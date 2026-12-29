@@ -40,6 +40,21 @@ test "ASCII delimiters and case folding preserve other UTF-8" {
     assert lexical("café 猫 move-sink", 2, items)? == [hit("a", 4)]
 }
 
+test "every ASCII byte between multibyte words preserves both slice boundaries" {
+    // Enumerate the separators independently of the scanner's alphanumeric test.
+    let separators = " \t\n\r!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+    for code in 0..128 {
+        let middle = std.text.from_scalar(code.to_u32())
+        let split = code == 11 || code == 12 || separators.contains(middle)
+        let text = "é$middle猫🦆"
+        let items = [passage("p", text)]
+        let parts = lexical("é 猫🦆", 1, items)?
+        if split { assert parts == [hit("p", 2)] }
+        else { assert parts.is_empty() }
+        assert lexical(text, 1, items)? == [hit("p", if split { 2 } else { 1 })]
+    }
+}
+
 test "empty and punctuation-only requests have no hits" {
     assert lexical("sink", 1, [])?.is_empty()
     assert lexical("", 1, [passage("p", "")])?.is_empty()

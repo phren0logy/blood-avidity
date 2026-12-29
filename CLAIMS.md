@@ -87,9 +87,9 @@ to justify both indexed reads. Container operations and calls remain
 open in the public entry points. Local safety checks alone cannot
 establish distinct-term counts, floating-point accuracy or tie order.
 
-There is no standalone scalar contract in the library with a complete
-proof here. No certificate was available to replay or to challenge with
-a failing control. Keep validation and executable regressions in place.
+There is no complete source-level certificate for these functions.
+The [matrix proof](#matrix-index-arithmetic) covers their index arithmetic
+under explicit assumptions. Keep validation and executable regressions in place.
 
 ### Independent arithmetic and copy bound
 
@@ -1365,7 +1365,7 @@ The upstream runtime scored **1.8445810323482053**. The independent Blood
 reference (F64 arithmetic exported as F32) scored **1.84458111836627**.
 The absolute gap was **8.601806467112283e-8**. Peak absolute coordinate
 differences were below 6.706e-8 for the query and 8.941e-8 for the document.
-The native Affinity CPU final rows were unavailable for direct scoring.
+The native Affinity CPU final rows were unavailable at this checkpoint.
 The independent Blood reference is a separate implementation.
 
 ### Conditional error bound
@@ -1379,7 +1379,7 @@ cannot increase the largest absolute change, even if the winning row
 changes. Summing three maxima gives less than **6.2e-6**. This also bounds
 the native comparison under those assumptions using Affinity's reported
 peak. It is an analytical estimate, with no floating-point roundoff proof
-or measured native score. Two candidates each within that bound need a
+or measured native score at that checkpoint. Two candidates each within that bound need a
 gap greater than twice the bound to guarantee unchanged order from this
 estimate alone. A single document cannot demonstrate ranking agreement.
 
@@ -1404,3 +1404,113 @@ without an equality notice. The [worker reply reader](https://github.com/phren0l
 preserved both scores exactly, rejected reversed order and gave p2 and p1
 hybrid rank positions 1 and 2 respectively. This exercised the consumer
 with supplied scores. The ONNX worker did not run.
+
+## Native CPU score comparison
+
+**Observed on one invented pair.** Affinity ran the 0.6B CPU encoder once
+at [7dcfbbc](https://github.com/phren0logy/blood-affinity/tree/7dcfbbc751bf34ee559113d6d2376a0fa2644225)
+with a disposable export probe, four native development workers and
+Blood 0.0.26 (#9278c48e) on beefmarchy. Avidity used the unchanged
+[scorer](avidity/maxsim.blood) from 2cea89f. The two manifests agreed on
+model revision, roles, token IDs, attention masks and retained positions
+for the same query and document as the [upstream check](#independent-final-row-scoring--observed).
+A local Blood caller verified the supplied hashes of both manifests and
+four payloads and checked lengths before decoding 3 × 128 little-endian
+F32 values per matrix. Each encoder's own query and document went together.
+
+The absolute MaxSim difference was **8.320827760144311e-8**, below the
+[conditional 6.2e-6 bound](#conditional-error-bound). Peak component errors
+were below 6.706e-8 for the query and 8.941e-8 for the document. Within
+each pair the one-candidate rerank score matched MaxSim exactly. Only
+aggregate errors are reported. This comparison gives no evidence about
+multi-document order, other inputs, GPU execution or relevance.
+
+### Worker order on supplied vectors
+
+**Observed.** [Fibril 7a8736c](https://github.com/phren0logy/blood-fibril/blob/7a8736c6993b7a58ac8ca4b09e8f85d0d24064a6/lab/onnx/src/tests.rs)
+extended the [close-score case](#exact-ties-and-the-cutoff) through the
+ONNX worker's actual MaxSim, sorting and text reply functions with zeros
+padding the vectors to the worker width. Either input order produced p2
+then p1 at a gap of 2⁻²⁸, and p1 then p2 for exact equality. Sorting as
+F32 failed the control. The [Blood reader](https://github.com/phren0logy/blood-fibril/blob/7a8736c6993b7a58ac8ca4b09e8f85d0d24064a6/fibril/rerank_tests.blood)
+kept both F64 scores, assigned a shared place only on equality and refused
+both reversed replies. Fibril used Avidity bd86cf8. This bypassed process
+startup, tokenization and ONNX inference.
+
+## Matrix index arithmetic
+
+**Proved under assumptions.** For each [matrix](avidity/maxsim.blood),
+assume zero-based row and column indices strictly inside the dimensions
+and a length equal to rows × width that fits u64. The
+[Oath proof](lab/stride.proof) shows that the row base and flat index
+fit u64 and that the index is strictly below the length. It also checks
+the one-element counterexample to allowing column equal to width.
+Applying this to the document requires matching query and document widths.
+
+On beefmarchy, Codex used Blood Oath 0.7.4 to certify and replay 107
+declarations including imports, 76 theorems and zero axioms. Copy the
+release's `math` directory into an empty disposable directory, place
+`lab/stride.proof` beside `product.proof` in that copy and run from the
+disposable directory.
+
+```sh
+blood-oath proof certify math/stride.proof --out stride.ocp
+blood-oath proof replay math/stride.proof stride.ocp
+```
+
+For the negative control copy the proof to `math/bad.proof` and change
+each `within: Lt(column,width)` to `within: Le(column,width)`.
+`blood-oath proof check math/bad.proof` rejected the weakened premise at
+`row_index` with `E_GOAL_MISMATCH`. Replaying the original certificate
+against that file rejected the changed statements. Both exited 1.
+
+**Source link remains open.** This is a mathematical proof. Oath has
+not established that the compiled loops and validation enforce its
+premises. Its local safety check proved the scanner's byte read in
+bounds but left both UTF-8 slices open. The embedded compiler image
+differs from the installed Blood compiler.
+
+**Tested separately.** Native and VM tests covered all 128 ASCII bytes
+between multibyte words in [lexical search](avidity/lexical_tests.blood)
+and 648 [one-hot matrix pairs](avidity/maxsim_tests.blood) with widths
+1–8 and independent query and document lengths 1–9. Each extra trailing
+component was refused. In disposable mutations, dropping carriage return
+from the delimiter set failed the word assertion and reading only column
+zero of each document row scored 2 instead of 1. These finite checks do
+not exhaust strings or matrices.
+
+## Larger synthetic workloads
+
+**Observed, provisional.** On beefmarchy (intel-f6m183), Blood 0.0.26
+#9278c48e used the unchanged 2cea89f library. Clang 23.1.5 warned of a
+known loop-vectorization issue at high optimization. These measurements
+describe this host and build. They do not establish a speedup.
+
+| Workload | Median ms | p95 ms | Cumulative bytes per call | Peak process RSS |
+| --- | ---: | ---: | ---: | ---: |
+| 4,096 passages, 12 terms | 1.556 | 1.632 | 2,078,432 | 4.1 MiB |
+| 32,768 passages, 1 term | 10.619 | 10.687 | 14,485,120 | 17.5 MiB |
+| 32,768 passages, 4 terms | 11.379 | 11.552 | 15,566,512 | 17.5 MiB |
+| 32,768 passages, 12 terms | 12.567 | 12.669 | 16,942,840 | 17.6 MiB |
+| 50 MaxSim candidates | 1.836 | 1.875 | 4,016 | 3.8 MiB |
+| 512 MaxSim candidates | 19.036 | 19.349 | 41,016 | 18.6 MiB |
+
+In two separate disposable packages made with `blood new avidity`, copy
+`avidity/lib.blood` into each. Use [scaling](lab/scaling.blood) as the
+first main.blood and [rerank](lab/rerank.blood) as the second, adding
+`avidity/maxsim.blood` to the second. Run `blood test` in the lexical package
+to check scope shifts. In each package run the following commands.
+
+```sh
+blood run avidity.main
+blood bench --samples 9 --min-ms 25 --warmup-ms 30
+blood profile avidity.main --release --runs 3 --heap-live
+```
+
+The first command checks winners and measures per-call allocation.
+Benchmarks exclude construction, return five lexical hits or one MaxSim
+hit and keep the same 8 query rows, 64 document rows and width 128 for
+both MaxSim sizes. Process RSS includes the fixture. Across all sizes,
+including construction and full-pool checks, peak tracked live heap was
+15.2 MiB for lexical and 16.4 MiB for MaxSim. Both profiles reported zero
+tracked bytes at exit. No model or file loading was timed.

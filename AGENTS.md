@@ -87,7 +87,8 @@ source, skill files and applicable dependency locks.
   cutoffs and sampled runs open as proof gaps.
 - Use Blood Oath 0.7.4 (embedded Blood 0.0.26, BIR 32) for supported
   pure contracts. Check `blood-oath --version` and the BIR version in
-  the verifier report. See [current proof gaps](CLAIMS.md#blood-oath-074).
+  the verifier report. See [current proof gaps](CLAIMS.md#blood-oath-074)
+  and [matrix proof replay](CLAIMS.md#matrix-index-arithmetic).
   Treat `UNKNOWN` as an open obligation and retain runtime checks.
   Replay certificates against the same source. Include a failing negative
   control. For mutation tests, require the intended assertion to fail.

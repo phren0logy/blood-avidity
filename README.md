@@ -25,7 +25,7 @@ repository, run the [word search examples](avidity/lexical_tests.blood).
 blood test avidity/lexical_tests.blood
 ```
 
-The last line should report `passed=16 failed=0`. The examples check, for
+The last line should report `passed=17 failed=0`. The examples check, for
 instance, that `sink` finds “Sink!” and misses “sinking”.
 
 To check the two workspace packages, run the [workflow](workflow/main.blood).
@@ -140,7 +140,10 @@ An independent custodian graded the repair trial. The answers were already
 public and the ranking team had received them, so it was not a blind test. The
 [upstream comparison](CLAIMS.md#independent-final-row-scoring--observed) found
 that two ways of computing MaxSim gave the same score on vectors from the
-original model for one pair of texts.
+original model for one pair of texts. For that same invented pair, the
+[native CPU comparison](CLAIMS.md#native-cpu-score-comparison) found a
+score difference below 0.000000084. One pair cannot tell us whether
+two encoders will rank a list of passages in the same order.
 
 To repeat the development results and test the grader's refusals, use the
 [experiment guide](docs/experiments.md).

@@ -83,6 +83,39 @@ test "reject empty ragged overflowing and misaligned inputs before indexing" {
     }
 }
 
+// Build one-hot rows sequentially, without the scorer's flat index arithmetic.
+priv fn cycle_rows(role: Role, count: u64, width: u64) -> Fixture {
+    let f = axes(role, [], [])
+    f.rows = count
+    f.width = width
+    for row in 0..count {
+        f.positions.push(row)
+        for column in 0..width {
+            f.values.push(if column == row % width { 1.0 } else { 0.0 })
+        }
+    }
+    move f
+}
+
+test "rectangular row strides cover every column and reject trailing components" {
+    for width in 1..9 {
+        for rows in 1..10 {
+            let q = cycle_rows(.Query, rows, width)
+            for count in 1..10 {
+                let d = cycle_rows(.Document, count, width)
+                // Each query row contributes one iff its axis occurs in the document.
+                let expected: f64 = 0.0
+                for row in 0..rows {
+                    if row % width < count { expected += 1.0 }
+                }
+                assert maxsim(q.as_view(), d.as_view())? == expected
+                d.values.push(0.0)
+                assert (try maxsim(q.as_view(), d.as_view())) is .Err(.InvalidShape)
+            }
+        }
+    }
+}
+
 test "check every row and preserve accepted near-unit values without rescaling" {
     let q = axes_query()
     for value in [std.f32.NAN, std.f32.INFINITY, std.f32.NEG_INFINITY] {
