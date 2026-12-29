@@ -25,7 +25,8 @@ blood run workflow.main -- verify
 The examples check that `sink` finds “Sink!” and misses “sinking”. They
 also cover a duplicate ID beyond the result limit and a fresh request
 after filtering. The workflow checks both packages, runs uncached tests
-and lints them. It also [replays the festival experiments](docs/experiments.md#replay-the-lexical-experiments)
+and lints them. It checks the [recorded worker exchange](workflow/readback.blood)
+and [replays the festival experiments](docs/experiments.md#replay-the-lexical-experiments)
 in a temporary package. The root workspace has no dependencies to fetch.
 
 ## Try lexical search

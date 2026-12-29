@@ -816,9 +816,9 @@ specific row assertion.
 ## Scoped Unicode worker replay · observed
 
 Blood 0.0.26 #9278c48e, Fibril [947e240](https://github.com/phren0logy/blood-fibril/blob/947e2401ee9ce2e7af09009fcf5bdbeab031837d/fibril/semantic.blood),
-Avidity 425325b and Affinity f964c39. The [native check](lab/readback_tests.blood)
+Avidity 425325b and Affinity f964c39. The [workflow check](workflow/readback.blood)
 replays the [captured worker output](lab/interop/nfc-readback.txt) for two
-invented queries. Run the [native tests](docs/experiments.md#check-grader-refusals).
+invented queries. Run the [root workflow](README.md#quick-start).
 It assumes the captured run used the stated catalogue and assets.
 
 Both files were granted. Only b.md carried the home tag. The untagged
@@ -1067,10 +1067,17 @@ Independent upstream capture and import remain unverified.
 
 At 00c8679 on Blood 0.0.26 (#9278c48e), the previous comparison accepted
 an extra line containing withheld p1 before the first request. The
-[native regression](lab/readback_tests.blood) checks the entire saved
+[workflow regression](workflow/readback.blood) checks the entire saved
 recording, rejecting added prefix or suffix text, changed IDs, a shorter
 preview range and a failed run summary. This checks one historical fixture.
 It cannot authenticate the run or establish the behavior of a live picker.
+
+At f87ce4d the separate drill detected the added line, but the root
+workflow still exited successfully with the altered recording. On Blood
+0.0.26 (#9278c48e) the integrated check returned 1 for that same input,
+named the fixture without printing the added text and stopped before the
+festival replay. Restoring the original recording allowed the replay to run.
+The comparison uses no model assets and does not contact the worker.
 
 For the eight-passage case described by Fibril f01daf6, the
 [joint test](lab/interop/joint/axes.blood) uses Avidity 425325b and Affinity

@@ -1,8 +1,8 @@
-namespace drill
+namespace workflow
 
 // Independent reconstruction from the two invented source files. Only b.md
 // has #home. The untagged "café withheld" in a.md consumes p1.
-priv fn matches_readback(log: str) -> bool {
+priv fn expected_readback() -> str {
     let first = "caf${std.text.from_scalar(0xe9)}"
     let second = "cafe${std.text.from_scalar(0x301)}"
     let source = "# First\n$first\n\n# Second\n$second\n\n# Third\nbicycle shed"
@@ -17,17 +17,18 @@ priv fn matches_readback(log: str) -> bool {
         expected.push("#1 · Third · passage 3 · MaxSim 1.794974440802931 => b.md · Third [40..52] bicycle shed\n")
     }
     expected.push("\nok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0\n")
-    log == expected
+    move expected
 }
 
-test "the entire recorded worker exchange contains only the selected passages" {
-    provide { std.sys.Host } {
-        let log = std.sys.Fs.read_text("nfc-readback.txt")?
-        assert matches_readback(log)
-        assert !matches_readback(log.replace("p2 ", "p1 "))
-        assert !matches_readback(log.replace("24..30", "24..29"))
-        assert !matches_readback("p1 withheld\n$log")
-        assert !matches_readback("${log}p1 withheld\n")
-        assert !matches_readback(log.replace("passed=1 failed=0", "passed=0 failed=1"))
-    }
+priv fn matches_readback(log: str) -> bool {
+    log == expected_readback()
+}
+
+test "reject extra disclosures and changes to recorded IDs ranges and status" {
+    let log = expected_readback()
+    assert !matches_readback(log.replace("p2 ", "p1 "))
+    assert !matches_readback(log.replace("24..30", "24..29"))
+    assert !matches_readback("p1 withheld\n$log")
+    assert !matches_readback("${log}p1 withheld\n")
+    assert !matches_readback(log.replace("passed=1 failed=0", "passed=0 failed=1"))
 }

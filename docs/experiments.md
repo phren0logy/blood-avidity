@@ -90,9 +90,6 @@ onto older rankings or substitute a new digest to bypass a mismatch.
 The [native drill](../lab/grade_tests.blood) requires nonzero exit, a
 diagnostic on stderr, empty stdout and unchanged inputs for eight invalid
 cases. It then grades a valid archive. See [frozen grading evidence](../CLAIMS.md#frozen-grading-inputs--observed-locally).
-The second [native test](../lab/readback_tests.blood) checks the entire
-[recorded worker exchange](../lab/interop/nfc-readback.txt), including IDs,
-scores, preview ranges and the test result. Both tests run without assets.
 
 ```sh
 (
@@ -101,7 +98,7 @@ export AVIDITY_GRADER="$PWD/.blood/paraphrases"
 tmp=$(mktemp -d)
 blood new "$tmp/drill"
 cp ../grade_tests.blood "$tmp/drill/main.blood"
-cp development-judgments.txt ../readback_tests.blood nfc-readback.txt "$tmp/drill/"
+cp development-judgments.txt "$tmp/drill/"
 cd "$tmp/drill"
 blood check
 BLOOD_NO_VERDICT_CACHE=1 blood test
@@ -124,8 +121,10 @@ Only use authorized local assets under
 `$HOME/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed/`.
 This mode reads only `tokenizer.json` to check the
 [4096-byte request](../CLAIMS.md#scoped-unicode-worker-replay--observed)
-and truncation boundary. Use the [native tests](#check-grader-refusals)
-above to verify the recorded exchange separately.
+and truncation boundary. The [root workflow](../workflow/main.blood) checks
+the entire [recorded exchange](../lab/interop/nfc-readback.txt) separately,
+without model assets. On a mismatch, inspect the source revision and the
+[expected exchange](../workflow/readback.blood) before changing the fixture.
 
 ```sh
 .blood/paraphrases unicode
