@@ -71,7 +71,7 @@ test "picker delivery counts only the preview belonging to the accepted job" {
         assert job.input == "café\np1 $body\n" && job.input.len() == 4096
         recheck(mut b, job)?
         let page = finish_job(mut b, move job, .Local, ["p1 1.25\n"])?
-        assert page.passages == 1 && (read_passage(mut b, 1) ?? "").ends_with(body)
+        assert page.passages == 1 && read_passage(mut b, 1) == .Some("b.md · (unheaded) [0..4086] $body")
         events.push(("exact", .TopFive))
 
         assert (try prepare(mut b, "#home caféx")) is .Err(.Unsupported)
@@ -88,7 +88,7 @@ test "picker delivery counts only the preview belonging to the accepted job" {
         let stale = prepare(mut next, query)?
         assert lookup(mut next, "blue").passages == 1
         assert (try finish_job(mut next, move stale, .Local, [reply.clone()])) is .Err(.Superseded)
-        assert (read_passage(mut next, 1) ?? "").ends_with("blue shelf")
+        assert read_passage(mut next, 1) == .Some("b.md · (unheaded) [13..23] blue shelf")
         events.push(("stale", .Failed))
         let revoked = prepare(mut next, query)?
         revoke_notes(mut next)
@@ -112,25 +112,31 @@ test "picker delivery distinguishes fifth from sixth on a tied first page" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
         assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
-        std.sys.write_text("/db/b.md", "a\n\nb\n\nc\n\nd\n\ne\n\nf\n\ng\n\nh")?
+        std.sys.write_text("/db/b.md", "a\n\nb\n\nc\n\nd\n\ncafé\n\ncafé\n\ng\n\nh")?
         let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
         let events: Vec<(str, Delivery)> = []
-        for target in ["e", "f"] {
+        // Identical text at different UTF-8 byte ranges must retain its identity.
+        let cases: Vec<(str, str, u64)> = [
+            ("first", "b.md · (unheaded) [12..17] café", 5),
+            ("second", "b.md · (unheaded) [19..24] café", 6)
+        ]
+        for example in cases {
+            let (id, target, expected) = example
             let job = prepare(mut b, "#home letter")?
-            assert job.input == "letter\np1 a\np2 b\np3 c\np4 d\np5 e\np6 f\np7 g\np8 h\n"
+            assert job.input == "letter\np1 a\np2 b\np3 c\np4 d\np5 café\np6 café\np7 g\np8 h\n"
             let page = finish_job(mut b, move job, .Local, ["p1 3\np2 3\np3 2\np4 2\np5 1\np6 1\np7 0\np8 -1\n"])?
             assert page.passages == 8
             let found = false
             for rank in 1..=6 {
                 let .Some(preview) = read_passage(mut b, rank) else { assert false; return }
-                if preview.ends_with(target) {
-                    assert !found
+                if preview == target {
+                    assert !found && rank == expected
                     found = true
-                    events.push((target.clone(), if rank <= 5 { .TopFive } else { .Miss }))
+                    events.push((id.clone(), if rank <= 5 { .TopFive } else { .Miss }))
                 }
             }
             assert found
         }
-        assert delivery_report(["e", "f"], events)? == "delivered_five all=1/2 accepted=1/2 refused=0 failed=0\n"
+        assert delivery_report(["first", "second"], events)? == "delivered_five all=1/2 accepted=1/2 refused=0 failed=0\n"
     }
 }

@@ -709,6 +709,18 @@ private study material or inference was involved. The
 [fresh comparison](DESIGN.md#fresh-eight-note-comparison-protocol)
 requires separate authorization.
 
+## Identical preview text · observed
+
+On changes over 23f6c62 with Blood 0.0.26 and Fibril 79ececa, the
+[picker drill](lab/avidity_delivery_tests.blood) failed its uniqueness
+assertion when the fifth and sixth passages both ended in `café`.
+The drill now compares the full returned preview against independent
+expectations for path, heading, UTF-8 byte range and body. It requires
+`[12..17]` at rank five and `[19..24]` at rank six. Only the former
+counts toward top-five delivery. This checks a fixed invented source
+revision and the caller's preview format. It does not establish identity
+across edits or changes to grants.
+
 ## Invented trial evaluator · observed
 
 Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The
