@@ -123,3 +123,35 @@ test "document instructions cannot add a candidate or carry a match across scope
     assert lexical("schedule", 8, notes[0..1])? == selected
     assert lexical("schedule", 8, [])?.is_empty()
 }
+
+test "generated selections keep only positive hits in score and ID order" (seed: u64, mut t: std.Tape) {
+    // Literal score classes for the fixed query, independent of tokenization.
+    let ids = ["p1", "p10", "p100", "p2", "p3", "p4", "p7", "sink"]
+    let examples = [
+        ("sinking moved tiles", 0u64), ("", 0), ("SINK sink!", 1), ("tile_tile", 1),
+        ("move,sink", 2), ("sink\tTILE", 2), ("move. tile! SINK sink", 3)
+    ]
+    let selected: Vec<Passage> = []
+    let scores: Vec<u64> = []
+    for id in ids {
+        if t.pick(2) == 0 { continue }
+        let (text, points) = examples[t.pick(examples.len())]
+        selected.push(passage(id, text))
+        scores.push(points)
+    }
+    let expected: Vec<Hit> = []
+    for score in [3u64, 2, 1] {
+        for i in 0..scores.len() {
+            if scores[i] == score { expected.push(hit(selected[i].id, score)) }
+        }
+    }
+    for i in 0..selected.len() { selected.swap(i, t.pick(i + 1)) }
+    let query = "SINK move, tile sink"
+    assert lexical(query, 9, selected)? == expected
+    for limit in 1..=8 {
+        let hits = lexical(query, limit, selected)?
+        let count = if limit < expected.len() { limit } else { expected.len() }
+        assert hits.len() == count
+        for i in 0..count { assert hits[i] == expected[i] }
+    }
+}

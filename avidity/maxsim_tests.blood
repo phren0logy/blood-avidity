@@ -200,3 +200,76 @@ test "separate ID buffers compare by bytes across both rankers" {
         catch { InputError.DuplicateId => true, _ => ? }
     assert (try lexical("blue", 1, passages)) is .Err(.DuplicateId)
 }
+
+// Directions run counterclockwise from +x, so the opposite is two steps away.
+priv fn directions(role: Role, rows: [u64]) -> Fixture {
+    let points: [[f32; 2]; 4] = [[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]]
+    let values: Vec<f32> = []
+    let positions: Vec<u64> = []
+    for i in 0..rows.len() {
+        positions.push(2*i + 1)
+        values.push(points[rows[i]][0])
+        values.push(points[rows[i]][1])
+    }
+    axes(role, move positions, move values)
+}
+
+// A direction contributes +1 when present, -1 only if every available
+// direction is its opposite, and zero if the best option is perpendicular.
+priv fn direction_score(query: [u64], document: [u64]) -> f64 {
+    let total = 0.0
+    for q in query {
+        let present = false
+        let opposite = true
+        for d in document {
+            if d == q { present = true }
+            if d != (q + 2) % 4 { opposite = false }
+        }
+        if present { total += 1.0 }
+        else if opposite { total -= 1.0 }
+    }
+    total
+}
+
+test "all ordered one and two row axis pairs agree with every ranking prefix" {
+    let sequences: Vec<Vec<u64>> = []
+    for i in 0..4 {
+        sequences.push([i])
+        for j in 0..4 { sequences.push([i, j]) }
+    }
+    let ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j",
+               "k", "l", "m", "n", "o", "p", "q", "r", "s", "t"]
+    assert sequences.len() == ids.len()
+    let docs: Vec<Fixture> = []
+    for rows in sequences { docs.push(directions(.Document, rows)) }
+    let pool: Vec<Candidate> = []
+    for i in 0..docs.len() {
+        let index = docs.len() - 1 - i
+        pool.push(candidate(ids[index], docs[index]))
+    }
+    for rows in sequences {
+        let q = directions(.Query, rows)
+        let scores: Vec<f64> = []
+        for i in 0..docs.len() {
+            let expected = direction_score(rows, sequences[i])
+            assert maxsim(q.as_view(), docs[i].as_view())? == expected
+            scores.push(expected)
+        }
+        // Visit score buckets in order, using the original alphabetic IDs.
+        let order: Vec<u64> = []
+        for value in [2.0f64, 1.0, 0.0, -1.0, -2.0] {
+            for i in 0..scores.len() {
+                if scores[i] == value { order.push(i) }
+            }
+        }
+        assert order.len() == 20
+        for limit in 1..=20 {
+            let hits = rerank(q.as_view(), limit, pool)?
+            assert hits.len() == limit
+            for i in 0..limit {
+                assert hits[i].id == ids[order[i]]
+                assert hits[i].score == scores[order[i]]
+            }
+        }
+    }
+}

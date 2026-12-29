@@ -1086,3 +1086,48 @@ vectors and two identical query rows, p10 and p2 tie at −1 in that order.
 The other six tie at −2. The result contains each selected ID exactly once.
 This tests ranking only. Fibril owns request limits, reply validation and
 access checks. No inference or model quality measurement is involved.
+
+## Ranking grid and generated selections · observed and sampled
+
+With the scoring code at 8252dd0 and Blood 0.0.26 (#9278c48e), each
+returned ID must belong to the selected pool and each limit must give
+a prefix of descending scores with bytewise ID ties. Lexical results
+must have positive overlap. Signed results may be negative.
+
+The [signed grid](avidity/maxsim_tests.blood) enumerates the four signed
+unit axes in two dimensions and every ordered pair of those axes, including
+repetitions. This gives 20 queries and 20 documents. A query direction
+contributes one if present, minus one if all document directions oppose it,
+and zero otherwise. This rule uses no dot products. All 400 pair scores and
+400 rankings (limits 1–20, reverse alphabetic input) agreed on native and VM.
+In disposable copies, starting the maximum at zero failed the score check
+(0 instead of −1). Reversing ID order failed the ID check (q instead of a).
+
+The [lexical sample](avidity/lexical_tests.blood) draws subsets of eight
+IDs, one of seven texts per selected ID and a shuffle. A fixed three-term
+query has independently labeled scores from zero to three. All 4,096 VM
+seeds 0–4095 passed at limits 1–9. Admitting zero scores failed seed 1
+and the reduced witness below. The restored scorer passed both. See
+[replay instructions](docs/experiments.md#check-scoring-and-selection-without-a-model).
+
+```text
+bt1_74_avidity.generated selections keep only positive hits in score and ID order_1_z4_1_z5
+```
+
+These runs do not prove correctness on arbitrary text, matrix dimensions
+or input permutations.
+
+## Synthetic final rows · observed
+
+The [joint test](lab/interop/joint/axes.blood) at Avidity 425325b and
+Affinity f964c39 uses three 128-wide rows per side, each with a one in
+column zero and zeros elsewhere. Query positions [0, 1, 2] and document
+positions [0, 1, 3] score 3. Substituting [0, 1, 2] on the document still
+scores 3. Avidity checks increasing positions but cannot know which tokens
+the producer should have masked. Affinity must validate the exact positions
+against the independently identified inputs before releasing final rows.
+
+On Blood 0.0.26 native and VM, zeroing any one row on either side returned
+`NonUnit`. A damaged second document also rejected the whole request at
+limit one. The valid pair still scored 3 afterward. The test uses invented
+rows only. Independent upstream provenance and parity remain open.

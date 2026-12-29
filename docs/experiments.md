@@ -13,6 +13,21 @@ Affinity still needs an independent upstream reference for the pinned
 tokenizer and model. A successful Blood replay cannot establish that parity.
 Both projects must freeze revisions, assets and settings before scoring.
 
+## Check scoring and selection without a model
+
+From the root, run the small signed grid and the longer lexical sample.
+Both use invented inputs. The [bounds and mutation checks](../CLAIMS.md#ranking-grid-and-generated-selections--observed-and-sampled)
+explain what each test can detect.
+
+```sh
+BLOOD_NO_VERDICT_CACHE=1 blood test --engine vm -k 'all ordered one and two row'
+BLOOD_NO_VERDICT_CACHE=1 blood test --engine vm -k 'generated selections' --seeds 0:4096
+```
+
+On a failure, keep the compiler version, revision and reduced replay token.
+Use `blood test --engine vm --replay 'TOKEN'` against the same code before
+changing the scorer.
+
 ## Optional Affinity integration
 
 Run from the repository root. Give the lab its own store if you set
