@@ -871,3 +871,14 @@ The shared host was uncontrolled. These samples cannot attribute a
 difference to either pin. Every measured ranking took less than 1% of
 the 180-second deadline. Keep the existing scorer. Full request latency,
 memory use and real-vector quality remain outside this exercise.
+
+### Full worker timeout · reported observation
+
+Fibril b6873cf reported one headless run of the same 4096-byte request on
+beefmarchy with the real worker, Blood 0.0.26 O1, four threads and nice 19.
+The [desktop caller](https://github.com/phren0logy/blood-fibril/blob/b6873cf5b4dbdc74e0ab3828f0a7ed88f38e13da/desktop/worker.blood)
+ran without window polling. The request timed out after 180.071 seconds
+including setup. The caller reaped the worker, exposed no rows or preview
+and accepted an immediate lexical lookup, which returned no matches.
+The run did not establish whether ranking started. Subtracting the separate
+synthetic ranking time cannot establish inference time.

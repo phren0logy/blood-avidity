@@ -25,6 +25,16 @@ Start projects with `blood new`. Pin the compiler, commit its complete
 `share/skill` as `.agents/skills/blood/` with the upstream license and extend
 the generated AGENTS.md with the local skill link and these conventions.
 
+## Weftbook boundary
+
+Rank only the candidates supplied for this request. Preserve each returned
+candidate’s opaque ID so the caller can trace it to the original source,
+revision and passage. Scores never grant access or imply approval.
+
+The caller parses Markdown, interprets status and decides what to disclose
+after rechecking access and freshness. These are [caller responsibilities](DESIGN.md#responsibilities-at-the-call-site).
+Avidity cannot verify them from a candidate ID. See [ranking evidence](CLAIMS.md#lexical-retrieval--observed).
+
 ## Shared project guidance
 
 Before handoff or release, compare the [phren0logy Blood projects overview](docs/blood-ecosystem.md)
