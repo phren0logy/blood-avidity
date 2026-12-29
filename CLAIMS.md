@@ -311,7 +311,8 @@ reduces the latter to 1. These are arithmetic controls only. A subsequent
 cutoff test distinguishes the tied and singleton scopes at limit two.
 The [additional repair reserve](avidity/repair_reserve_tests.blood) has
 12 sources, 12 independently labeled questions and six unanswered controls,
-blob `9511a7a996a9bba9efd16a212852a86a167be49b`. Only structural checks ran.
+blob `9511a7a996a9bba9efd16a212852a86a167be49b`. Only structural checks ran
+at that checkpoint. See the [separate trial](#first-model-trial).
 Keep this stratum separate from the original 50-question encoder reserve.
 
 ## Cold package bootstrap and supplied layer rows · observed
@@ -367,7 +368,7 @@ separate previously seen [ferry](avidity/ferry_tests.blood) and
 [museum](avidity/museum_tests.blood) controls, v1 returned hits on 4/4
 and 5/5. The filter returned hits on 2/4 and 4/5. These count false offers,
 not generated answers. The 12 repair questions and six repair controls
-remain unscored. No encoder participated.
+were excluded from this experiment. No encoder participated.
 
 **Reproduction.** The [policy replay](docs/experiments.md#replay-the-lexical-experiments)
 uses one copy of the library and fixtures. Both 318088a and 71e9a10
@@ -564,13 +565,69 @@ exit 1 and named `lab/rotations.csv`. An unknown argument returned 2.
 Restoring the report allowed all seven comparisons to pass. This checks
 the recorded examples only. The replay never loads the repair fixture.
 
-## First model trial · open
+## First model trial
 
-The [protocol](DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
-uses repair blob `9511a7a996a9bba9efd16a212852a86a167be49b`.
-The [one-pair comparison](#independent-final-row-scoring--observed) does
-not authorize the trial. A joint revision freeze is still open. No repair
-rankings or measured model quality are claimed.
+The [protocol](DESIGN.md#first-independently-judged-model-trial) fixes
+12 invented notes, 12 answerable questions and six unanswered controls at
+318088a. A separate delegate from the same model family wrote the judgments
+without scoring. The ranking thread received and applied the labeled source
+then. The labels were public, and a later link check read and discarded the
+fixture bytes. We know of no previous scoring or tuning on these labels.
+Ranking and grading ran separately. Historical exposure rules out a claim
+of blind evaluation.
+
+**Frozen configuration.** The private ranking entry point used the pool
+and archive code at 8c9b3d5 with the [locked dependencies](lab/interop/package.lock),
+Avidity 425325b and Affinity 7dcfbbc. The 0.6B encoder ran on a Linux CPU
+with Blood 0.0.26
+(`9278c48e`), `--dev`, `BLOOD_THREADS=4`, PoolTasks. The independent custodian
+checked the assets and rebuilt a byte-identical binary. The user authorized
+one local run. The custodian froze the key before supplying label-free input
+and its digest. The public CLI has no evaluation mode.
+
+**Input checks.** The [joint tests](lab/interop/joint/freeze_tests.blood)
+check role prefixes, punctuation positions and limits of 1,024 query and
+4,096 document tokens including the prefix. A clipped query fails even
+when lexical search misses. Both native and VM passed 27 tests with the
+frozen lock. A separate native rehearsal used the real tokenizer with
+synthetic vectors. Reversing the questions preserved each ranking block.
+The runner rejected a wrong digest, wrong count, duplicate ID, special
+token and clipped input in either role. The [upstream comparison](#independent-final-row-scoring--observed)
+covers one input pair only.
+
+**Observed results.** The custodian verified the digest and replayed all
+18 rankings against the supplied inputs. Each full order contained all 12
+documents with finite scores and correct tie ordering. The custodian froze
+the orders before grading once. No inputs were dropped or retried.
+Verification covered the archive and ordering. It did not recompute the
+encoder outputs independently.
+
+| Order on 12 answerable questions | Target present | Displayed first | Unique first | Shared lead | Displayed top five |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lexical, up to five positive hits | 10 | 7 | 7 | 1 | 10 |
+| MaxSim, identical candidates | 10 | 10 | 10 | 0 | 10 |
+| MaxSim, all 12 notes | 12 | 12 | 12 | 0 | 12 |
+
+On identical candidates, three targets moved up, seven stayed put and
+none moved down. Both orders missed the same two targets. Among included
+targets, displayed first rose from 7/10 to 10/10. All pools had at least
+two candidates. Lexical ties crossed fifth place on eight answerable
+questions. ID order excluded one target at that boundary and admitted
+none that way. No MaxSim tie crossed fifth place.
+
+**Unanswered controls.** All six returned results in every condition.
+The lexical and reranked pools each offered 30 rows in total, and the
+full pool offered 72. Five controls had lexical ties across fifth place.
+No leading score was negative. These scores give no evidence that the
+system can abstain when an answer is missing.
+
+**Decision.** Keep lexical search as the default. Reranking changed
+three first places on a small invented set. Searching all notes reached
+the ceiling but also changed candidate coverage. Neither observation meets
+the [adoption criterion](DESIGN.md#next-measurements) of a ten percentage
+point recall gain on at least 50 held-out paraphrases with no additional
+disclosure or lifecycle errors. This set is spent. Do not repeat the trial
+or tune on these results. Only aggregate observations are published.
 
 ## Invented trial evaluator · observed
 
@@ -607,7 +664,7 @@ kept the lock unchanged and passed all nine tests on native and VM.
 ## Paraphrase development set · observed before CPU scoring
 
 The [invented notes and prompts](lab/interop/joint/paraphrase.blood)
-are independent of the sealed repair reserve. Each query has one intended
+are independent of the repair fixture. Each query has one intended
 target among 12 notes. On Blood 0.0.26 with Avidity bd86cf8 and Affinity
 e7e4291, the lexical pool of up to five has the following contents.
 
@@ -659,7 +716,7 @@ failed with IoError and AssetError respectively before reporting any ranks.
 The separate lexical check passed with invalid assets. A fresh clone with
 the candidate lock and empty package cache verified the three dependencies
 and passed 11 regular lab tests on native and VM. External runtime parity
-and the separate repair evaluation remain open.
+and the separate repair evaluation were open at this checkpoint.
 
 ## Optimized CPU replay · observed
 
@@ -785,7 +842,7 @@ order. Ranking and the paired check took 52, 50 and 55 µs, excluding grading.
 B rose from second to first, C remained absent in the lexical pool and E
 stayed first. The separate full search ranked each target first. This
 single run establishes neither general relevance nor upstream tokenizer
-or model parity. The repair reserve remains sealed.
+or model parity. This run excluded the repair fixture.
 
 ## Development archive and replay · observed
 
@@ -1048,8 +1105,7 @@ balanced role swaps against the frozen key and check counts even when a
 shortened batch has matching digests.
 
 These checks assume trusted pins and do not establish custody, authorship
-or model parity. The evaluation remains sealed pending parity and a joint
-freeze. No model runs are needed for these tests.
+or model parity. No model runs are needed for these tests.
 
 ## Cutoff decisions in grade reports · observed locally
 
@@ -1156,7 +1212,7 @@ threshold of 1e-12 for this calculation.
 This checks scoring on one supplied pair. Avidity did not run an encoder
 or inspect intermediate tensors. Affinity's layer and CPU comparison was
 pending at this checkpoint. This result establishes neither full model
-parity nor relevance. The repair evaluation remains sealed.
+parity nor relevance. This check excluded the repair fixture.
 
 **Subsequent CPU comparison.** [Affinity 7dcfbbc](https://github.com/phren0logy/blood-affinity/blob/7dcfbbc751bf34ee559113d6d2376a0fa2644225/CLAIMS.md#sampled--upstream-f32-replay)
 reported two identical upstream captures and agreement on all ten tensors
@@ -1166,4 +1222,4 @@ and 12 and at the final output. The absolute tolerance per component was
 8.941e-8. This is a tensor comparison. The zero score difference above
 compares two scoring methods on the same upstream rows. No score difference
 between the two encoders was measured here. The result does not extend to
-other inputs, backends or the older [development pins](lab/interop/joint/package.blood).
+other inputs, backends or older development revisions.

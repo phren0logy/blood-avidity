@@ -118,11 +118,16 @@ lexical search placed 23 targets in the first five. [Changing only the
 IDs](CLAIMS.md#expansion-cost-and-id-sensitivity--observed) moved that
 count between 22 and 32.
 
+On [12 invented repair questions](CLAIMS.md#first-model-trial), MaxSim
+reranking raised first-place matches from **7 to 10**. The lexical pool
+missed two targets, which reranking could not recover. All six unanswered
+controls returned results. An independent custodian graded the rankings,
+but the judgments were already public and the ranking team had received
+them. This small trial leaves lexical search as the default.
+
 Use the [experiment guide](docs/experiments.md) to replay development
-results and test grader refusals. The [repair trial](CLAIMS.md#first-model-trial--open)
-stays sealed. The [upstream comparison](CLAIMS.md#independent-final-row-scoring--observed)
-covers one input pair. The 12 answerable questions and six controls still
-require a joint revision freeze and separate authorization to run.
+results and test grader refusals. The [upstream comparison](CLAIMS.md#independent-final-row-scoring--observed)
+covers one input pair.
 
 ## License
 

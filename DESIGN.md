@@ -335,7 +335,7 @@ scope, display limits and validation. The scorer has no lifecycle policy.
 The [supplied status rows](avidity/maxsim_tests.blood) deliberately encode the
 answer. They show what MaxSim does when evidence survives or is clipped.
 They do not measure an encoder. The independently authored repair questions
-remain outside development runs until the intended comparison is frozen.
+remain outside development runs.
 
 ## Festival baseline and one query filter
 
@@ -358,7 +358,7 @@ passage second among three leaders before filtering and drops it afterwards.
 Fibril owns disclosing ties and showing additional eligible results. A tie
 notice cannot recover a passage with zero overlap. A unique first hit also
 does not establish that a passage answers the question. No change to v1.
-Keep the separate repair holdout unscored until the next comparison is fixed.
+Keep the separate repair trial out of policy selection.
 
 ## Frequency weighting on the festival questions
 
@@ -437,18 +437,17 @@ C hits. The final limit alone cannot bound this work. Callers bound the pool
 and dimensions before scoring. Fibril must validate signed results separately
 from positive lexical scores, recheck access and invalidate stale pages.
 
-## First independently judged model trial · proposed protocol
+## First independently judged model trial
 
-Keep the repair holdout sealed until Affinity verifies the pinned tokenizer
-and model against independent reference outputs. A successful inference
-smoke test or a synthetic MaxSim fixture cannot establish model parity.
+Require an independent upstream comparison on the agreed input pair.
+This limited check cannot establish parity across the evaluation inputs.
 Before scoring, jointly freeze the two code revisions, compiler, runtime,
 asset identities, role settings, supported text and truncation rules.
 Require every input to be supported. Stop on unsupported text or invalid
 vectors and report the gap without dropping cases.
 
 Use the 12 independently labeled questions and six unanswered controls
-from the [frozen reserve](CLAIMS.md#first-model-trial--open). Preserve
+from the [repair fixture](CLAIMS.md#first-model-trial). Preserve
 IDs, source order and content. Affinity produces query and document rows.
 Avidity runs lexical v1 once per query and compares two fixed pools with
 the same query and document vectors.
@@ -502,7 +501,7 @@ absent targets separately. Full-pool results are descriptive only.
    Changing judgments must leave the archive byte-identical. Failures return
    no partial grades. The development CLI loads a separate judgment file
    only after matching the full order digest. The ranker sees no labels.
-   The sealed trial requires separately held judgments and a frozen manifest.
+   The repair trial requires separately held judgments and a frozen manifest.
    The [grader](lab/interop/joint/freeze.blood) binds the exact ranking bytes
    and the exact LF-terminated judgment lines (`ID target` or `ID -`) to
    separate trusted SHA-256 values. Freeze the key before ranking and the
@@ -512,8 +511,8 @@ absent targets separately. Full-pool results are descriptive only.
    the labels. The public development key is separate.
    Require twelve notes, unique matching question IDs and known targets.
    Development has three answers. Evaluation requires twelve answers and six
-   explicit controls and has no CLI entry point. Only invented inputs exercise
-   that rule while the evaluation stays sealed.
+   explicit controls and has no public CLI entry point. The custodian verifies
+   the complete ranking archive independently before grading it.
    The development archive checks a required source digest before replay.
    It frames each ID and text as decimal UTF-8 byte length, colon and bytes.
    After `notes N` and LF come N pairs in source order, then `questions M`
@@ -521,7 +520,7 @@ absent targets separately. Full-pool results are descriptive only.
    that sequence. Each invented passage is a complete note. A real caller
    must additionally bind the whole source revision, selected range and
    authorization scope and recheck them before disclosing results.
-2. **Establish model parity before the holdout.** Affinity owns the independent
+2. **Check one upstream example.** Affinity owns the independent
    upstream runtime comparison for query `a!` and document `a!1`. Record
    runtime and backend provenance, token IDs, masks, retained positions,
    F32 checkpoints after layers 1, 2, 6 and 12, and final rows. Confirm

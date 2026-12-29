@@ -6,15 +6,14 @@ The [joint lab](../lab/interop/joint/package.blood) checks published Avidity
 and Affinity pins. The [lexical replay](#replay-the-lexical-experiments)
 reproduces the festival reports. Both use invented examples.
 
-**Keep the repair trial sealed.** The public grader accepts only the three
-development questions. The [planned trial](../DESIGN.md#first-independently-judged-model-trial--proposed-protocol)
-has 12 answerable questions and six unanswered controls. It has no CLI.
+**These commands exercise development data only.** The public grading CLI
+accepts three development questions. The [repair trial](../CLAIMS.md#first-model-trial)
+uses a separate ranking process and an independent judgment custodian.
+Its authorization covers one local CPU run. Do not repeat it or tune on it.
 The [upstream scoring check](../CLAIMS.md#independent-final-row-scoring--observed)
 covers one pair of final matrices. Affinity separately compared the CPU
-layers and final rows for that pair. Before scoring, both projects must
-freeze the tested revisions, assets and settings and obtain authorization
-for the evaluation. The development package pins alone do not establish
-which encoder revision was compared.
+layers and final rows for that pair. That check says nothing about relevance
+or agreement on the other inputs.
 
 ## Check scoring and selection without a model
 
@@ -47,7 +46,7 @@ BLOOD_NO_VERDICT_CACHE=1 blood test
 BLOOD_NO_VERDICT_CACHE=1 blood test --engine vm
 blood lint
 mkdir -p .blood
-blood build joint.main --opt 1 -o .blood/paraphrases
+BLOOD_THREADS=4 blood build joint.main --dev -o .blood/paraphrases
 ```
 
 Stay in `lab/interop` for the following exercises. The tests, build,
@@ -92,7 +91,7 @@ Three checks protect different inputs.
   reading the key. A custodian must record this digest independently of the
   submission. Never derive it from the file being graded.
 - The [grader](../lab/interop/joint/freeze.blood) separately pins the exact
-  [development key](../lab/interop/development-judgments.txt). For the sealed
+  [development key](../lab/interop/development-judgments.txt). For the repair
   trial the judgment custodian must freeze the key before ranking and keep
   both key and digest private until all label-free orders are frozen. Keep
   both pins under independent custody. Checksums alone establish neither
@@ -155,10 +154,11 @@ under the same directory. It downloads nothing. Stop on asset or encoding
 failure. Recompute disposable vectors after encoder changes.
 
 ```sh
-BLOOD_THREADS=8 .blood/paraphrases
+BLOOD_THREADS=4 .blood/paraphrases
 ```
 
-The [development run](../CLAIMS.md#unicode-9-caller--observed) ranks three
+The [earlier eight-worker run](../CLAIMS.md#unicode-9-caller--observed) used
+different build settings and an older Affinity revision. This command ranks three
 questions over 12 explicitly supplied notes. A miss never widens access.
 The default report includes timings and cannot be graded. Use the
 `archive` argument for raw CPU orders, a fresh output file and a separately
