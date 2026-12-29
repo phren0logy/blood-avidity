@@ -840,3 +840,34 @@ The separate lexical comparator cleanup after a1f4c2b preserves descending
 score and ascending ID. [Public search tests](avidity/lexical_tests.blood)
 passed before and after for a higher score at limit one and the tied IDs
 p1, p10 and p100. The worker used its existing library pin.
+
+## Two full documents · sampled
+
+The [window fixture](lab/interop/joint/window.blood) uses the dimensions of
+the [4096-byte request](#scoped-unicode-worker-replay--observed). It checks
+that both separate documents score exactly 1005 and p1 precedes p2.
+Each row has 64 nonzero components of magnitude 1/8 in 128 lanes. The last
+document row alone aligns with all 1005 query rows. The other 4095 point
+in the opposite direction. A small regression checks scores +3 and −3
+when one document lacks that final match.
+
+[Run the timing case](README.md#time-ranking-without-a-model) once per
+process. Blood 0.0.26 #9278c48e, O1, shared i7-13700K on beefmarchy,
+nice 19 and BLOOD_THREADS=4. Ranking is serial. The clock covers one
+`avidity.rerank` with limit two, including input validation, 8,232,960
+dot products, sorting and result construction. It excludes startup,
+vector creation, inference and worker I/O.
+
+| Affinity fixture dependency | Five fresh processes in ms, in order | Median |
+| --- | --- | --- |
+| f964c39 (committed lab) | 634.5, 638.0, 763.8, 666.1, 643.6 | 643.6 ms |
+| acf8e09 (disposable lab) | 1042.3, 712.0, 638.1, 738.6, 675.5 | 712.0 ms |
+
+Both use Avidity 425325b. For the second run, a disposable lab changed
+only the Affinity revision to acf8e09115a63c06ceb0a82bb94204b5d7c42769
+and regenerated and verified its lock to match the
+[Fibril worker](https://github.com/phren0logy/blood-fibril/blob/b6873cf5b4dbdc74e0ab3828f0a7ed88f38e13da/lab/worker/main.blood).
+The shared host was uncontrolled. These samples cannot attribute a
+difference to either pin. Every measured ranking took less than 1% of
+the 180-second deadline. Keep the existing scorer. Full request latency,
+memory use and real-vector quality remain outside this exercise.

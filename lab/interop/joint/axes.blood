@@ -1,7 +1,7 @@
 namespace joint
 
 priv fn input(role: affinity.Role, move positions: Vec<u64>, move values: Vec<f32>, space: str, width: u64, revision: str) -> affinity.Embedding fails { affinity.MatrixError, affinity.EmbeddingError } {
-    let matrix = affinity.Matrix.from_vec(positions.len(), width, move values, 48)?
+    let matrix = affinity.Matrix.from_vec(positions.len(), width, move values, 4096 * 128 * 4)?
     affinity.Embedding.new(move matrix, affinity.Metadata {
         role, positions: move positions, truncated: false, model_revision: revision.clone(), space_id: space.clone()
     })?

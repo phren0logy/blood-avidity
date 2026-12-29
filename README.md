@@ -155,6 +155,18 @@ blood lint
 When changing either [pin](lab/interop/joint/package.blood), regenerate the
 lab lock with `blood pkg lock` and repeat the checks in a fresh clone.
 
+### Time ranking without a model
+
+From `lab/interop`, run the [two-document timing case](CLAIMS.md#two-full-documents--sampled)
+with synthetic vectors. It needs no tokenizer or weights. The output gives
+elapsed nanoseconds for one validated rerank of both documents.
+
+```sh
+mkdir -p .blood
+blood build joint.main --opt 1 -o .blood/paraphrases
+BLOOD_THREADS=4 nice -n 19 .blood/paraphrases window
+```
+
 ### Replay the Unicode worker check
 
 From `lab/interop`, use the cached `tokenizer.json` at the path below.

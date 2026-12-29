@@ -8,6 +8,7 @@ pub fn main() fails {
 } {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let args = std.os.args()
+        if args == ["window"] { time_window()?; return }
         if args == ["synthetic"] {
             std.sys.Stdio.write_out(raw_orders(synthetic_rankings()?, prompts().len())?)?
             return
