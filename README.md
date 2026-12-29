@@ -54,6 +54,58 @@ the scoring contracts, performance measurements and rejected experiments.
 See [How the phren0logy Blood projects fit together](docs/blood-ecosystem.md)
 for independent uses and planned integrations.
 
+## Try lexical search
+
+With Blood 0.0.26 and Clang, create a disposable caller outside this
+checkout. The package lives in the repository's `avidity` subdirectory.
+
+```sh
+blood new search_demo
+cd search_demo
+blood pkg add github:phren0logy/blood-avidity@ca2da3defed617c3b167f65e029dd78a6c74d4d3 --path avidity
+```
+
+Replace the generated `main.blood` with this example.
+
+```blood
+namespace search_demo
+
+priv fn search(limit: u64) -> Vec<avidity.Hit> fails { avidity.InputError } {
+    let passages = [
+        avidity.Passage { id: "p1", text: "Sink, sink!" },
+        avidity.Passage { id: "p2", text: "The contractor pays to move the sink." },
+        avidity.Passage { id: "p3", text: "Sinking floor." }
+    ]
+    avidity.lexical("move the sink", limit, passages)?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, avidity.InputError } {
+    for h in search(3)? {
+        std.sys.Stdio.write_out("${h.id} ${h.score}\n")?
+    }
+}
+
+test "limit one keeps the best match even when it appears second" {
+    let hits = search(1)?
+    assert hits.len() == 1 && hits[0].id == "p2" && hits[0].score == 3
+}
+```
+
+Run `blood test` to check the one-result limit, then `blood run` to print
+each matching passage ID and its score.
+
+```text
+p2 3
+p1 1
+```
+
+The first result matches all three distinct terms. Repeating “sink” earns
+one point, and “sinking” misses because the match must be a whole term.
+The tokenizer folds ASCII case and splits on ASCII whitespace and
+punctuation. It leaves non-ASCII case and Unicode normalization unchanged.
+The caller needs output access to print these rows. Avidity itself
+requires no capabilities, model files or index.
+
 ## Rerank a bounded candidate pool
 
 Use `lexical` with a wider limit than the number of results to display,

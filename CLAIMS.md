@@ -575,3 +575,17 @@ the 12-document order reproduced all five direct rerank positions, including
 negative scores. This is a sampled check of the evaluator and scorer.
 The evaluator assumes complete valid scorer outputs. Asset checks, trial
 execution and abort handling remain outside it. No repair data was scored.
+
+## Standalone lexical caller · observed
+
+With Blood 0.0.26 (#9278c48e), the [README example](README.md#try-lexical-search)
+installed the published package at ca2da3d into a new project with an
+empty package cache. Frozen fetch verified one dependency. The limit-one
+test passed on native and VM. Both `blood run` and the built executable
+printed exactly the two documented rows. Clang 23.1.5 emitted its known
+optimization warning. This small example checks packaging and observable
+output only.
+
+A separate clean clone of ca2da3d passed the 40 workspace tests. With a
+fresh package cache, the optional lab fetched its three dependencies,
+kept the lock unchanged and passed all nine tests on native and VM.
