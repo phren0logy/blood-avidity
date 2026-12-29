@@ -889,6 +889,24 @@ interrupted the second document encode. Ranking never started in that
 trial. The worker emitted no rows. This observation applies only to the
 instrumented run.
 
+### Reusing a duplicate document · reported observation
+
+The [Fibril 9440e29 worker](https://github.com/phren0logy/blood-fibril/blob/9440e296f057b5e9e7c292505e642627a5947d6c/lab/worker/main.blood)
+encoded the two byte-identical bodies once within the request and retained
+both IDs. A disposable Blood 0.0.26 check reconstructed the [lab input](lab/interop/joint/unicode.blood)
+and matched the reported 4096-byte request SHA-256
+`b2ca0fe63f44ce52a853253f03e4f7340fc3c6ed5dacb5c73e5673da4e7cefa4`.
+
+Fibril reported one uninstrumented worker run on shared beefmarchy at O1,
+nice 19 and four threads with Affinity acf8e09 and Avidity 425325b.
+It finished in 105.441 seconds. Both IDs scored 964.161186786858, p1
+before p2. Fibril checked the captured reply against the original ranges
+[0..1820) and [1822..3642), revocation and unchanged source bytes.
+Avidity independently ran the [synthetic worker tests](https://github.com/phren0logy/blood-fibril/blob/9440e296f057b5e9e7c292505e642627a5947d6c/lab/worker/fixture_tests.blood)
+and the focused Unicode preview test. The earlier timeout used a different
+measurement boundary. These runs establish neither a speedup nor a time
+bound for two distinct documents or the complete picker.
+
 ## Weftbook scope and replay · observed
 
 At c86af7b on Blood 0.0.26 a synthetic archive with Q1 and Q2 identifiers
