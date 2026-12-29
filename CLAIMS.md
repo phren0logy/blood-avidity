@@ -661,6 +661,29 @@ Frozen offline fetch preserved the lock. Native and VM each passed 28 lab
 tests. The [native process drill](lab/grade_tests.blood) checked both new
 summary lines after eight refusals. No model or repair data was used.
 
+## Refused and accepted requests · observed
+
+On changes over 8623957 with Blood 0.0.26 (#9278c48e), I ran Fibril's
+[full pipe byte budget test](https://github.com/phren0logy/blood-fibril/blob/ebbde5c7c5ef4d9a8dff181ca6dbdb1821ff7692/fibril/browse_tests.blood#L132)
+from a frozen offline export. With one passage, a 4,096-byte request passed.
+Fibril accepted a supplied one-row reply and read back the original body.
+One extra byte caused refusal before ranking. A separate word lookup still
+found a passage. That lookup earns no credit for the refused model request.
+
+The [lab report](lab/interop/joint/delivery.blood) takes a trusted list of
+answerable request IDs and one caller observation per ID. Assuming the
+delivered row is a top-five hit for this arithmetic example, the result is
+`delivered_five all=1/2 accepted=1/1 refused=1`. An accepted miss stays in
+both denominators. All refusals give zero hits and undefined accepted recall.
+Controls stay outside this list. Missing, duplicate and unexpected IDs fail
+the whole report. A disposable mutation crediting refusals failed the exact
+report assertion. Both native and VM passed all 30 joint tests.
+
+The example uses no new relevance judgments or inference. The ranking
+archive cannot reveal requests that never reached the ranker. The lab
+does not collect live delivery events, verify caller classifications or
+establish product recall. The completed repair trial remains closed.
+
 ## Invented trial evaluator · observed
 
 Blood 0.0.26, Avidity bd86cf8 and Affinity e7e4291. The

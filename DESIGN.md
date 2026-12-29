@@ -207,7 +207,8 @@ For a picker study, record all requests and refusals before grading. Report
 delivered recall over all answerable requests, counting refused requests
 as undelivered, and paired recall on accepted scopes separately. Break out
 unanswered controls and refusal reasons. A lab ranking cannot determine
-eligibility, grant status or delivery. See the [eight-note check](CLAIMS.md#paired-top-five-and-source-freeze--observed).
+eligibility, grant status or delivery. The [delivery report](CLAIMS.md#refused-and-accepted-requests--observed)
+uses caller observations separately from the [eight-note ranking check](CLAIMS.md#paired-top-five-and-source-freeze--observed).
 
 ## Borrowed producer inputs
 

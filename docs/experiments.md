@@ -115,6 +115,11 @@ onto older rankings or substitute a new digest to bypass a mismatch.
 
 ### Check grader refusals
 
+For the separate [delivery denominator example](../CLAIMS.md#refused-and-accepted-requests--observed),
+run `blood test -k 'refused requests'` and `blood test -k 'absent denominators'`
+in the joint lab. These tests supply caller outcomes. The archive grader
+below checks complete rankings only.
+
 The [native drill](../lab/grade_tests.blood) requires nonzero exit, a
 diagnostic on stderr, empty stdout and unchanged inputs for eight invalid
 cases. It then grades a valid archive. See [frozen grading evidence](../CLAIMS.md#frozen-grading-inputs--observed-locally).

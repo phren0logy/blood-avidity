@@ -1,0 +1,52 @@
+namespace joint
+
+// Caller observations for answerable requests only. A lab rank alone cannot
+// establish delivery. A refusal has no ranking and cannot carry a hit.
+@derive(Copy)
+priv enum Delivery { TopFive, Miss, Refused }
+
+priv fn delivery_report(expected: [str], outcomes: [(str, Delivery)]) -> str fails { TrialError } {
+    if expected.len() != outcomes.len() { fail .Incomplete }
+    let pending: Set<str> = Set.new()
+    for id in expected {
+        if id.is_empty() || !pending.insert(id.clone()) { fail .InvalidQuestion }
+    }
+    let hits: u64 = 0
+    let refused: u64 = 0
+    for entry in outcomes {
+        let (id, outcome) = entry
+        if !pending.remove(id) { fail .InvalidQuestion }
+        match outcome {
+            .TopFive => { hits += 1 },
+            .Miss => {},
+            .Refused => { refused += 1 }
+        }
+    }
+    let total = expected.len()
+    let accepted = total - refused
+    let all = if total == 0 { "undefined" } else { "$hits/$total" }
+    let eligible = if accepted == 0 { "undefined" } else { "$hits/$accepted" }
+    "delivered_five all=$all accepted=$eligible refused=$refused\n"
+}
+
+test "refused requests cannot disappear from delivered recall or receive fallback credit" {
+    // Fibril's 4096-byte fixture delivers one row. One extra byte refuses
+    // the model request even though a separate word lookup can still hit.
+    let ids = ["exact", "extra"]
+    let events: Vec<(str, Delivery)> = [("extra", .Refused), ("exact", .TopFive)]
+    let report = "delivered_five all=1/2 accepted=1/1 refused=1\n"
+    assert delivery_report(ids, events)? == report
+    assert (try delivery_report(ids, events[1..])) is .Err(.Incomplete)
+    assert (try delivery_report(ids, [("extra", .Refused), ("extra", .TopFive)])) is .Err(.InvalidQuestion)
+    assert (try delivery_report(ids, [("control", .TopFive), ("exact", .TopFive)])) is .Err(.InvalidQuestion)
+    assert (try delivery_report(["exact", "exact"], events)) is .Err(.InvalidQuestion)
+    assert delivery_report(ids, events)? == report
+}
+
+test "accepted misses and absent denominators remain distinct" {
+    assert delivery_report(["a", "b"], [("a", .Miss), ("b", .Refused)])? ==
+        "delivered_five all=0/2 accepted=0/1 refused=1\n"
+    assert delivery_report(["a"], [("a", .Refused)])? ==
+        "delivered_five all=0/1 accepted=undefined refused=1\n"
+    assert delivery_report([], [])? == "delivered_five all=undefined accepted=undefined refused=0\n"
+}
