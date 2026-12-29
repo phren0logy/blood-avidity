@@ -39,9 +39,10 @@ caller. These are project rules, separate from compiler requirements.
 ## Shared project guidance
 
 Before handoff or release, compare the [phren0logy Blood projects overview](docs/blood-ecosystem.md)
-with `blood-language-experiments/docs/blood-ecosystem.md` on `experiment/next`.
-Refresh the local copy verbatim, verify it matches and keep the README link.
-If the source is unavailable, record that gap. Keep project-specific notes
+with `docs/blood-ecosystem.md` in the public Marrow, Fibril, Affinity and
+Circulation repositories. Coordinate changes with those maintainers,
+apply the agreed text verbatim and verify byte equality. Keep the README
+link. Record unavailable copies or differences. Keep project-specific notes
 outside the shared document. Include this rule and the overview in new repos.
 Check that Git ignores build outputs and disposable data while tracking
 source, skill files and applicable dependency locks.
