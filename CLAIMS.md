@@ -59,6 +59,29 @@ and the tag file stayed byte-identical. This exercised picker actions and
 [reply validation](https://github.com/phren0logy/blood-fibril/blob/d06b58d4366ccef481a6857e33f03062fdd824ec/fibril/semantic.blood#L39-L45)
 on invented data without a model or network transfer.
 
+The [20-second tour](README.md) uses two open notes. A disposable native
+Blood 0.0.26 check against [Fibril 7499e3d](https://github.com/phren0logy/blood-fibril/tree/7499e3de3a4814d60209ec2919c5ef2e658fa290)
+and its Avidity 54189915 pin confirmed the house note followed by the bike
+note for `keys`, each with one match. Submitting `#cycle keys` returned zero
+passages after import and one after local assignment. The bike passage
+still scored one. The ordinary `keys` tie survived the assignment.
+
+### Word search after a failed worker · observed
+
+A retry must respect the current selection even when the worker wrote
+plausible scores before failing. On the same revisions, a second disposable
+picker test opened two files headed “Repair” and assigned the imported
+alias `fix` to just one. The [probe](https://github.com/phren0logy/blood-fibril/blob/7499e3de3a4814d60209ec2919c5ef2e658fa290/lab/probe/main.blood)
+received only “move sink” and “blue door” for `#fix sink`. It wrote scores
+99 and 98 and exited with status 4. The picker cleared the preview and
+showed no rows. With access unchanged, Enter found “move sink” again.
+Submitting `#fix door sink blue` placed “blue door” first.
+
+In separate runs, revoking access or removing the assignment before Enter
+left no passage or preview, even on a second Enter. Neither file changed.
+These checks used the real picker and a synthetic child process. They
+cover these action sequences only and say nothing about model quality.
+
 ## Signed scoring · observed
 
 Assume the producer identifies the encoder pair truthfully. For compatible

@@ -6,15 +6,21 @@ the matching IDs and their scores, best first.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/avidity.png">
-  <img src="docs/media/avidity.webp" width="960" alt="Searching for “keys” ties the house and bike notes at one match each. Adding “bike” puts p2 first with two matches. The bike keys are in the blue bowl.">
+  <img src="docs/media/avidity.webp" width="960" alt="Two notes tie for “keys”. Importing the bike tag with alias cycle gives no matches for #cycle keys. After you tag the bike note in Fibril, Avidity ranks one passage, “Bike keys in the blue bowl.”">
 </picture>
 
-[Watch with sound (MP4, 16.5 seconds, 1.4 MB)](docs/media/avidity.mp4?raw=true)
+[Watch with sound (MP4, 20 seconds, 1.3 MB)](docs/media/avidity.mp4?raw=true)
 
-The film shows **word search** over three notes chosen by the app. With
-`keys`, the house and bike notes tie and ID order puts `p1` first. With
-`bike keys`, `p2` matches both words and takes first place. The train note
-matches neither search.
+Open two notes in [Fibril](https://github.com/phren0logy/blood-fibril)
+and search for `keys`. Avidity counts one matching word in each note.
+The house note comes first because its ID, `p1`, sorts before `p2`.
+
+Now import the tag `bike` with its other name, `cycle`. Searching for
+`#cycle keys` finds nothing until you tag the bike note locally. Repeat
+the search and Fibril sends just the bike passage to Avidity. It still
+scores one point for `keys`. **Fibril decides which passages you can
+search. Avidity ranks the passages it receives.** See the
+[picker checks](CLAIMS.md#a-tag-file-and-two-tied-excerpts--observed).
 
 Avidity is an experimental library for programmers using
 [Blood](https://github.com/anomalyco/blood), an early-stage programming
