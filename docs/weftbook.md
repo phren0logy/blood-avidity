@@ -74,7 +74,7 @@ delivery or independent review.
   complete invented transcript, including text outside the result rows.
   Discard failed output and check the source revision before retrying.
 
-Avidity has no project-owned skill, MCP server or collection writer. Add
+Avidity has no end-user skill, MCP server or collection writer. Add
 one only for a real caller. Keep one typed Blood operation per action and
 use the same named refusals across routes. A plain function suffices today.
 
@@ -82,7 +82,7 @@ use the same named refusals across routes. A plain function suffices today.
   `@derive(cli.Command)` with `cli.run`. Keep results on stdout and diagnostics
   on stderr. Document separate nonzero codes for usage and refusal. Partial
   or unknown outcomes must also exit nonzero.
-- **Skills.** Leave the vendored compiler skill intact. A project skill must
+- **Skills.** Use the installed compiler's skill. A project skill must
   link here, state its scope and approval steps, and exercise the actual
   command or tool. Verify success, refusal and recovery with the newest
   published Blood release, including prereleases, as the installed default

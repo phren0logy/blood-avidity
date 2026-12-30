@@ -233,5 +233,4 @@ See [how the five Blood projects fit together](docs/blood-ecosystem.md), the
 
 ## License
 
-[MIT](LICENSE) © 2026 Andrew Nanton. The bundled Blood skill has its
-[own MIT notice](.agents/skills/blood/LICENSE).
+[MIT](LICENSE) © 2026 Andrew Nanton.

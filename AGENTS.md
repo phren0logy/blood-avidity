@@ -1,3 +1,17 @@
+At task start and after a handoff, run `blood --version` in the target
+workspace. Read the matching release's `share/skill/SKILL.md` first.
+For managed installs use `~/.blood/toolchains/v<version>/share/skill/`.
+For standalone installs use the release directory. Check the skill's
+`.version` before relying on it, including under `~/.blood/default`.
+If missing or mismatched, report the gap and consult the active compiler's
+`blood guide` and `blood guide std`. Keep only project guidance here.
+
+Record the effective compiler with verification results. One coordinator
+per host handles upgrades. Parallel agents leave the default alone.
+If the build changes during a task, reload its skill and repeat affected
+checks before handing off. Never copy release files into a project skill.
+For this workspace read [the project guidance](.agents/skills/avidity-blood/SKILL.md).
+
 This is a Blood workspace (`workspace.blood` lists member packages).
 Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.
 Run `blood check` and `blood test` after edits (both auto-sync disk).
@@ -11,8 +25,7 @@ Reverify behavior before optimizing. Compare speed and resource use on
 matched workloads with unchanged coverage. Keep the simpler design when
 measured gains do not justify the complexity.
 
-Read the [release Blood skill](.agents/skills/blood/SKILL.md) and
-[design handoff](DESIGN.md). Keep ranking independent of the filesystem,
+Read the [design handoff](DESIGN.md). Keep ranking independent of the filesystem,
 network, application state and grants. Use invented passages and independent
 expected results. Start fresh after model changes. Avoid migrations and
 compatibility shims.
@@ -22,17 +35,14 @@ finishing. It checks both packages, runs uncached tests and lints the code.
 It checks the worker recording and compares seven festival reports in a
 disposable package. Avidity ships a library. Add build steps for any future binaries.
 
-Before work and again before release, check the [official releases](https://github.com/anomalyco/blood/releases)
-including prereleases and run `blood update --check`. The updater can lag
-prereleases. Immediately install the newest published release as the default
+The upgrade coordinator checks the [official releases](https://github.com/anomalyco/blood/releases)
+including prereleases and runs `blood update --check`. The updater can lag
+prereleases. As coordinator, install the newest published release as the default
 and confirm `blood --version` in both workspaces. Avoid branch snapshots,
 compiler pins and invocation overrides. Document any exceptional hold with
 its reason and removal condition. Keep dependency locks and proof evidence.
 
-Start projects with `blood new`. Remove generated compiler pins and commit
-the release's complete `share/skill` as `.agents/skills/blood/` with the
-upstream license. Extend the generated AGENTS.md with the local skill link
-and these conventions.
+Start projects with `blood new`. Remove generated compiler pins. Keep the local guide focused on ranking and verification.
 
 ## README tour
 
@@ -74,8 +84,7 @@ source, skill files and applicable dependency locks.
 - Load the matching release skill before planning, reviewing or editing.
   Check `blood guide std`,
   `blood guide packages`, `blood guide style` and `blood guide testing` first.
-  Follow `blood guide upgrading` except for compiler pinning. Replace the
-  skill and license from the release on upgrades. Never patch vendored files.
+  Follow `blood guide upgrading` except for compiler pinning.
 - Use idiomatic Blood for implementation, dependencies, fixtures, generators,
   tests, process drills and automation. Only a compelling cryptography or
   security need can justify an exception. Before introducing one, document

@@ -1,0 +1,15 @@
+---
+name: avidity-blood
+description: Use when changing ranking or evaluating search results.
+---
+
+# Working on Avidity
+
+Read the [ranking design](../../../DESIGN.md) and [scope](../../../docs/weftbook.md).
+Rank only supplied candidates. Keep file access, permissions and model
+loading outside this library. Compare results with independently worked
+examples, including ties. If the candidate set is incomplete, report the
+scope and avoid claiming complete coverage.
+
+Follow [project instructions](../../../AGENTS.md) for the installed Blood
+skill and verification steps. This guide grants no access.
