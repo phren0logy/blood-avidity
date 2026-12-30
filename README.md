@@ -6,12 +6,17 @@ the matching IDs and their scores, best first.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/avidity.png">
-  <img src="docs/media/avidity.webp" width="960" alt="For “Where are my keys?” the blue bowl note (p2) matches three words, “Keys cut here” (p1) matches one, and the train note (p3) drops out with no matches.">
+  <img src="docs/media/avidity.webp" width="960" alt="Searching for “keys” ties the house and bike notes at one match each. Adding “bike” puts p2 first with two matches. The bike keys are in the blue bowl.">
 </picture>
 
-[Watch with sound (MP4, 16.5 seconds, 1.6 MB)](docs/media/avidity.mp4?raw=true)
+[Watch with sound (MP4, 16.5 seconds, 1.4 MB)](docs/media/avidity.mp4?raw=true)
 
-It is an experimental library for programmers using
+The film shows **word search** over three notes chosen by the app. With
+`keys`, the house and bike notes tie and ID order puts `p1` first. With
+`bike keys`, `p2` matches both words and takes first place. The train note
+matches neither search.
+
+Avidity is an experimental library for programmers using
 [Blood](https://github.com/anomalyco/blood), an early-stage programming
 language. Your program finds the passages and decides who may see them.
 Use invented text while trying it out.
@@ -47,7 +52,7 @@ blood pkg fetch --frozen &&
 blood test avidity/lexical_tests.blood
 ```
 
-The last line should report `passed=18 failed=0`. The examples check, for
+The last line should report `passed=19 failed=0`. The examples check, for
 instance, that `sink` finds “Sink!” and misses “sinking”.
 
 To check the two workspace packages, run the [workflow](workflow/main.blood).
@@ -71,7 +76,7 @@ Start in a disposable directory outside it. The last command downloads Avidity.
 ```sh
 blood new search_demo
 cd search_demo
-blood pkg add github:phren0logy/blood-avidity@425325bea4d0bc9102f62062579c7acbea3fbea2 --path avidity
+blood pkg add github:phren0logy/blood-avidity@6b4ae577b70815bbca5757fafb8a316ed29f5d2e --path avidity
 ```
 
 Replace the generated `main.blood` with this. The three invented passages are
@@ -80,36 +85,45 @@ all that Avidity will see.
 ```blood
 namespace search_demo
 
-priv fn search(limit: u64) -> Vec<avidity.Hit> fails { avidity.InputError } {
+priv fn search(query: str, limit: u64) -> Vec<avidity.Hit> fails { avidity.InputError } {
     let passages = [
-        avidity.Passage { id: "p1", text: "Sink, sink!" },
-        avidity.Passage { id: "p2", text: "The contractor pays to move the sink." },
-        avidity.Passage { id: "p3", text: "Sinking floor." }
+        avidity.Passage { id: "p1", text: "House keys by the door." },
+        avidity.Passage { id: "p2", text: "Bike keys in the blue bowl." },
+        avidity.Passage { id: "p3", text: "Last train at six." }
     ]
-    avidity.lexical("move the sink", limit, passages)?
+    avidity.lexical(query, limit, passages)?
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, avidity.InputError } {
-    for h in search(3)? {
-        std.sys.Stdio.write_out("${h.id} ${h.score}\n")?
+    for query in ["keys", "bike keys"] {
+        std.sys.Stdio.write_out("$query\n")?
+        for h in search(query, 3)? {
+            std.sys.Stdio.write_out("${h.id} ${h.score}\n")?
+        }
     }
 }
 
-test "limit one keeps the best match even when it appears second" {
-    let hits = search(1)?
-    assert hits.len() == 1 && hits[0].id == "p2" && hits[0].score == 3
+test "adding bike changes the first result" {
+    let first = search("keys", 1)?
+    let next = search("bike keys", 1)?
+    assert first.len() == 1 && first[0].id == "p1" && first[0].score == 1
+    assert next.len() == 1 && next[0].id == "p2" && next[0].score == 2
 }
 ```
 
 Run `blood test` to check the one-result limit. Then `blood run` prints
 
 ```text
-p2 3
+keys
+p1 1
+p2 1
+bike keys
+p2 2
 p1 1
 ```
 
-Passage `p2` contains all three words of the question. `p1` contains one.
-`p3` is missing because “sinking” is a different word.
+The app uses the returned ID to show the original note. It checks that
+the user still has access before displaying the text.
 
 [`lexical`](avidity/lib.blood) splits questions and passages at whitespace,
 ASCII punctuation and [common typographic marks](DESIGN.md#word-boundaries).
