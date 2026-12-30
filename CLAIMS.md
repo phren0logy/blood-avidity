@@ -1,5 +1,28 @@
 # Avidity evidence
 
+## Tied excerpts after model refusal · observed
+
+On Blood 0.0.27, two disposable native tests used
+[Fibril c086200](https://github.com/phren0logy/blood-fibril/tree/c086200bba12e08baaed42004534ec45a243ed5f)
+and its Avidity 92f407c pin. Nine paragraphs in one tagged note each
+matched `sink` once. Paragraph six contained `sink 6`, CRLF, 72 copies of
+`x`, an `e` with U+0301 and ` tail`. The picker replaced CRLF with a space
+for display. Its 80-byte cut fell between the letter and accent, so the
+row ended with the last `x` and an ellipsis.
+
+The headless desktop showed rows six and seven on opposite sides of the
+page boundary. The eight-passage model limit refused the request before
+launch. Pressing Enter restored all nine rows in the same order, with
+the same scores and ranges. Opening row six before and after retry gave
+the original CRLF passage at `a.md [55..143)`. Revocation cleared the
+preview and blocked readback. The file stayed unchanged.
+
+Separately, the CLI showed one of two tied passages and announced the
+tie. With `sink `, 151 through 155 copies of `x`, CRLF and the same
+accented ending, the 160-byte summary kept the accent and letter together
+or omitted both. `more` revealed the second passage and `show 1` retained
+the first source until revocation. No model or live desktop was used.
+
 ## Distinct passages with identical embeddings · observed
 
 The [native interop regression](lab/interop/joint/axes_tests.blood)
