@@ -1045,6 +1045,17 @@ It does not measure inference or process exit handling. The
 [worker](https://github.com/phren0logy/blood-fibril/blob/f0205984441f67f8c167346049e5271f877bd91a/lab/worker/main.blood#L79-L88)
 checks truncation before emitting scores. Avidity scores the supplied rows.
 
+The [tokenizer-only replay](docs/experiments.md#replay-the-unicode-worker-check)
+also moves the long text into the question. With 114 copies of U+1D160
+between `move ` and ` 1`, the request for passages `move` and `move 1` takes
+482 bytes. In both roles the shorter and longer inputs exceed the token
+limit and retain identical IDs and positions. The [joint check](lab/interop/joint/unicode.blood)
+observed a 1–1 tie won by p1 without the suffix and a 2–1 win for p2
+with it on Blood 0.0.26, Avidity 425325b and Affinity 7dcfbbc.
+[Fibril fe3362c](https://github.com/phren0logy/blood-fibril/blob/fe3362c51e1923b2cfe9f1c5dbe5c9b025319173/CLAIMS.md#over-long-text-stops-before-the-model-runs)
+separately recorded exit 4 with no scores for the 1846-byte case after
+adopting Affinity 6687516 to check all inputs before inference.
+
 ### Four-thread upgrade comparison · observed
 
 The Fibril 2329cc9 caller trial used Affinity acf8e09 and Avidity 425325b

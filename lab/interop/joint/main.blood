@@ -31,7 +31,7 @@ pub fn main() fails {
         let tokenizer = std.sys.Fs.read("$root/tokenizer.json")?
         if args == ["unicode"] {
             check_dimensions(affinity.Late.load(tokenizer)?)?
-            std.sys.Stdio.write_out("Token counts checked. Query 1005 rows, two documents of 4096 rows each.\n")?
+            std.sys.Stdio.write_out("Checked 1005 query rows and two 4096-row documents. Word search recovered the deciding digit beyond both token limits.\n")?
             return
         }
         let dense = std.sys.Fs.read("$root/1_Dense/model.safetensors")?

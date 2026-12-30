@@ -166,7 +166,10 @@ Only use authorized local assets under
 `$HOME/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed/`.
 This mode reads only `tokenizer.json` to check the
 [4096-byte request](../CLAIMS.md#scoped-unicode-worker-replay--observed)
-and truncation boundary. The [root workflow](../workflow/main.blood) checks
+and two shorter requests. In the [deciding word check](../lab/interop/joint/unicode.blood),
+adding a final `1` to a long question or passage changes the first lexical
+result even though the tokenizer retains identical IDs and positions.
+The [root workflow](../workflow/main.blood) checks
 the entire [recorded exchange](../lab/interop/nfc-readback.txt) separately,
 without model assets. On a mismatch, inspect the source revision and the
 [expected exchange](../workflow/readback.blood) before changing the fixture.
