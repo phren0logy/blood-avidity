@@ -54,6 +54,18 @@ test "distinct matches outrank ties and opaque IDs use byte order" {
     assert lexical("sink", std.u64.MAX, tied)? == [hit("p10", 1), hit("p2", 1)]
 }
 
+test "the final scalar after a long passage decides the first lexical result" {
+    // Fibril's two-passage picker example. Losing é creates a tie won by p1.
+    let first = "move "
+    for _ in 0..4064 { first.push("x") }
+    let items = [passage("p1", first), passage("p2", "move café")]
+    assert lexical("move café", 2, items)? == [hit("p2", 2), hit("p1", 1)]
+    let shortened = [passage("p1", first), passage("p2", "move caf")]
+    assert lexical("move café", 1, shortened)? == [hit("p1", 1)]
+    assert lexical("move café", 1, items)? == [hit("p2", 2)]
+    assert items[0].text == first && items[1].text == "move café"
+}
+
 test "Unicode case folding preserves punctuation outside the separator set" {
     let items = [passage("a", "CAFé_猫,move\tsink"), passage("b", "CAFÉ 猫。")]
     assert lexical("café 猫 move-sink", 2, items)? == [hit("a", 4), hit("b", 1)]
