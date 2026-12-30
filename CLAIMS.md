@@ -1,5 +1,16 @@
 # Avidity evidence
 
+## Blood 0.0.27 · observed
+
+On Linux, Blood 0.0.27 `b574eb11` verified Avidity 48a96e4 with the
+release's `verify` package. The workflow passed 53 library and workflow
+tests and 43 disposable replay tests. Seven festival reports matched.
+The [optional lab](lab/interop/joint/package.blood) pairs that revision
+with Affinity 26dbdc8 and Blood's regex revision 635fdfc. All 28 tests
+passed and the executable built. Clang 23.1.5 warned about loop
+vectorization at higher optimization levels. This checks integration
+only. No inference or sealed grading was run.
+
 Initial checkpoint d8de9ee over `562e875a15eba959f5fae6f300272cd4c16263fa`, Blood
 0.0.26 (#9278c48e, store #33f2e756). Run `blood run workflow.main -- verify`.
 Observed 18 uncached tests passed, check passed and zero lint findings.
@@ -41,6 +52,20 @@ actions with simulated completions. It does not test worker timing.
 
 ### A tag file and two tied excerpts · observed
 
+**Current format.** With Blood 0.0.27 and Avidity 48a96e4, a disposable
+native checkout of [Fibril eb8a709](https://github.com/phren0logy/blood-fibril/tree/eb8a709bd5b925ece48fe2a77e10a2b10957963e)
+ran the picker and library without the unrelated Coag campaign.
+The [file test](https://github.com/phren0logy/blood-fibril/blob/eb8a709bd5b925ece48fe2a77e10a2b10957963e/fibril/share_tests.blood)
+checked that the sender's item IDs stayed out of the file and refused
+an older file naming an item. The tour check created a fresh file.
+Review left the catalogue unchanged. With two notes open, both
+`#cycle keys` and `#bike keys` returned zero passages on import, the bike
+passage after one local assignment, then house before bike after both
+assignments. Each match scored one. An unopened third note stayed out.
+Revoking access left no preview or passage. The tag file did not change.
+
+**Earlier format.** The following observations predate that change.
+
 Importing a name or alias should neither assign a note nor grant access.
 A disposable native Blood 0.0.26 check used the
 [Fibril d06b58d picker](https://github.com/phren0logy/blood-fibril/blob/d06b58d4366ccef481a6857e33f03062fdd824ec/picker/carry_tests.blood)
@@ -67,6 +92,9 @@ passages after import and one after local assignment. The bike passage
 still scored one. The ordinary `keys` tie survived the assignment.
 
 ### Word search after a failed worker · observed
+
+The same failure and retry sequences below passed again with the new
+file format on Fibril eb8a709, Avidity 48a96e4 and Blood 0.0.27.
 
 A retry must respect the current selection even when the worker wrote
 plausible scores before failing. On the same revisions, a second disposable
@@ -125,7 +153,9 @@ No state machine is introduced. See the [Blood Oath check](#blood-oath-074).
 
 **Inconclusive.** At Avidity `a9da622` on beefmarchy, Codex checked the
 actual library with Blood Oath 0.7.4 (embedded Blood 0.0.26, image
-`ab760444`, BIR 32). The normal workflow uses Blood 0.0.26 `9278c48e`.
+`ab760444`, BIR 32). That workflow used Blood 0.0.26 `9278c48e`.
+Blood 0.0.27 `b574eb11` uses BIR 33. Oath 0.7.4 still embeds the
+earlier compiler, so the earlier proof results do not certify this build.
 The verifier is a separate development tool. Consumers need only Blood.
 
 From the repository root, run each check separately. The verification

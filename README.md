@@ -82,7 +82,7 @@ Start in a disposable directory outside it. The last command downloads Avidity.
 ```sh
 blood new search_demo
 cd search_demo
-blood pkg add github:phren0logy/blood-avidity@6b4ae577b70815bbca5757fafb8a316ed29f5d2e --path avidity
+blood pkg add github:phren0logy/blood-avidity@48a96e401df92e744a0f931175160291012e0e4a --path avidity
 ```
 
 Replace the generated `main.blood` with this. The three invented passages are

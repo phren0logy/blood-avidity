@@ -249,8 +249,10 @@ which binds ordered IDs and bodies and sorted question ID and text pairs.
 Freeze the judgments independently before any ranking. The ranking process
 receives no labels. Require separate user authorization before inference.
 
-Use the [locked lab](lab/interop/package.lock) with Avidity 425325b,
-Affinity 7dcfbbc, the same 0.6B CPU settings and role checks as the
+This protocol refers to the [original lab lock](https://github.com/phren0logy/blood-avidity/blob/6341a31cef4ffea112c9e2b3b828f7984a93da6f/lab/interop/package.lock)
+with Avidity 425325b and Affinity 7dcfbbc. The
+[current lab](lab/interop/package.lock) uses different revisions.
+Use the same 0.6B CPU settings and role checks as the
 [first trial](CLAIMS.md#first-model-trial), and fresh vectors. Reject
 unsupported or truncated inputs, invalid scores, incomplete or changed
 scopes and failed runs as a whole. No substitutions, retries or tuning.
