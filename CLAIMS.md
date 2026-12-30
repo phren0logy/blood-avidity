@@ -21,6 +21,24 @@ The disposable lexical handoff passed 11 tests. Its SHA256SUMS digest was
 The library and manifest remain identical. A subsequent test checks tag-like
 IDs and prefixes. The disposable run used no published dependency.
 
+### Repeating a search after an edit · observed
+
+The [runnable example](README.md#try-lexical-search) uses Avidity 6b4ae57.
+Removing `bike` restores both tied rows in ID order. A separate native
+Blood 0.0.26 MemFs check used Fibril 6cc2cc4 with Avidity 54189915 and
+the same three passages separated by blank lines in one tagged note.
+Changing `#home bike keys` to `#home keys` cleared the bike preview at
+[25..52). Two requests for the same words, separated by an edit, used
+different serials. Injecting an older response with the bike note first
+left the newer job pending. After explicit word search the same stale
+response left the tie intact. Enter opened the house note at [0..23)
+and the source bytes were unchanged.
+
+Removing the serial comparison in a disposable copy of
+[complete_model](https://github.com/phren0logy/blood-fibril/blob/6cc2cc44ab9b1ba12fa2e77a88b118f9fa0f1da8/picker/worker.blood#L92-L98)
+failed the pending-job assertion. This checks one sequence of picker
+actions with simulated completions. It does not test worker timing.
+
 ## Signed scoring · observed
 
 Assume the producer identifies the encoder pair truthfully. For compatible

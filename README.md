@@ -103,15 +103,18 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, avidity.InputErro
     }
 }
 
-test "adding bike changes the first result" {
-    let first = search("keys", 1)?
-    let next = search("bike keys", 1)?
-    assert first.len() == 1 && first[0].id == "p1" && first[0].score == 1
-    assert next.len() == 1 && next[0].id == "p2" && next[0].score == 2
+test "adding bike breaks the tie and removing it restores both results" {
+    let tied = search("keys", 3)?
+    assert tied.len() == 2 && tied[0].id == "p1" && tied[1].id == "p2"
+    assert tied[0].score == 1 && tied[1].score == 1
+    let best = search("bike keys", 1)?
+    assert best.len() == 1 && best[0].id == "p2" && best[0].score == 2
+    assert search("keys", 3)? == tied
 }
 ```
 
-Run `blood test` to check the one-result limit. Then `blood run` prints
+Run `blood test` to check the tie, the one-result limit and the return to
+the original search. Then `blood run` prints
 
 ```text
 keys
@@ -122,8 +125,12 @@ p2 2
 p1 1
 ```
 
-The app uses the returned ID to show the original note. It checks that
-the user still has access before displaying the text.
+**The first row changes meaning.** After you remove `bike`, the first row
+refers to the house keys again. Clear the previous preview when the query
+changes. If searches run asynchronously, give each request a fresh ID and
+ignore replies to earlier requests, even when the query text repeats.
+Resolve the selected passage ID within the current request and recheck
+access before displaying the text.
 
 [`lexical`](avidity/lib.blood) splits questions and passages at whitespace,
 ASCII punctuation and [common typographic marks](DESIGN.md#word-boundaries).
