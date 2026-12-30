@@ -322,3 +322,29 @@ test "paired top five separates gains and losses on a frozen eight note scope" {
     assert (try grade_frozen(docs, questions, raw, key, wrong)) is .Err(.Incomplete)
     assert grade_frozen(docs, questions, raw, key, frozen)? == report
 }
+
+test "Dives Akuru spelling selects the original passage even when scores tie" {
+    let pair = "${std.text.from_scalar(0x11935)}${std.text.from_scalar(0x11930)}"
+    let single = std.text.from_scalar(0x11938)
+    assert pair.len() == 8 && single.len() == 4
+    let .Some(composed) = std.text.compose(std.text.Char(0x11935), std.text.Char(0x11930)) else { assert false; return }
+    assert std.text.from_scalar(composed) == single
+    let docs = [avidity.Passage { id: "p1", text: pair.clone() },
+                avidity.Passage { id: "p2", text: single.clone() }]
+    let q = [Prompt { id: "A", text: pair.clone() }, Prompt { id: "B", text: single.clone() }]
+    let batch = [parse_order(docs, q[0], "A full[2] p1:0.0=p2:0.0")?,
+                 parse_order(docs, q[1], "B full[2] p1:0.0=p2:0.0")?]
+    let raw = raw_orders(batch, q, docs)?
+    let changed = docs.clone()
+    changed[0].text = single.clone()
+    assert (try parse_orders(changed, raw, q)) is .Err(.InvalidArchive)
+    let altered = q.clone()
+    altered[0].text = single.clone()
+    assert (try parse_orders(docs, raw, altered)) is .Err(.InvalidArchive)
+    let rows = parse_orders(docs, raw, q)?
+    for i in 0..2 {
+        let id = if i == 0 { "p1" } else { "p2" }
+        assert rows[i].lexical.len() == 1 && rows[i].lexical[0].id == id
+        assert rows[i].restricted.len() == 1 && rows[i].restricted[0].id == id
+    }
+}

@@ -2,6 +2,24 @@
 
 ## Blood 0.0.27 behavior review
 
+**Observed across projects.** The [lab regression](lab/interop/joint/freeze_tests.blood)
+uses Avidity 92f407c and [Affinity eb68aed](https://github.com/phren0logy/blood-affinity/blob/eb68aedd0719deb66dc5a587aebcfaad64fbb4cc/affinity/nfc_tests.blood).
+Unicode 18 composes Dives Akuru U+11935 U+11930 into U+11938. The
+tokenizer's Unicode 9 tables leave the pair alone. Word search compares
+the supplied spellings. With two tied synthetic scores, each query kept
+only its own spelling in the lexical candidate set. Changing either
+source text or query to the other spelling invalidated the saved order.
+
+In a disposable [Fibril b0711d1 picker](https://github.com/phren0logy/blood-fibril/tree/b0711d18028ffcc47743c676d14ef62c27dd2502)
+with Avidity 48a96e4, the prepared request contained the exact query and
+two tagged passages in order. A third open file identical to the first
+but without the tag stayed out. An incomplete reply left no readable
+passage. Explicit word search restored the same file and bytes as before
+the failure, `a.md [7..15)` for the pair after a heading and CRLF or
+`b.md [0..4)` for the single scalar. Revocation cleared each preview
+and blocked direct readback. Neither source changed. This tested the
+reply handler with invented data and no model.
+
 **Bounded conformance proved.** Starting at ed5ba9e, Blood 0.0.27
 `b574eb11` supplies the [scanner model](avidity/scanner_tests.blood)
 with the Unicode 18 decomposition of é. The test checks the two scalars
@@ -47,7 +65,7 @@ The separate generated lexical test passed with VM seed 27.
 On Linux, Blood 0.0.27 `b574eb11` verified Avidity 48a96e4 with the
 release's `verify` package. The workflow passed 53 library and workflow
 tests and 43 disposable replay tests. Seven festival reports matched.
-The [optional lab](lab/interop/joint/package.blood) pairs that revision
+The [optional lab at ed5ba9e](https://github.com/phren0logy/blood-avidity/blob/ed5ba9ecb451884c6d83c95e996ac903512fa999/lab/interop/joint/package.blood) paired that revision
 with Affinity 26dbdc8 and Blood's regex revision 635fdfc. All 28 tests
 passed and the executable built. Clang 23.1.5 warned about loop
 vectorization at higher optimization levels. This checks integration

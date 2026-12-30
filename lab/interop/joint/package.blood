@@ -8,7 +8,7 @@ Package {
             name: "avidity"
             source: .Git {
                 url: "https://github.com/phren0logy/blood-avidity.git"
-                rev: "48a96e401df92e744a0f931175160291012e0e4a"
+                rev: "92f407c6b0ffe63fc4671b3097654d5c1caf0dd5"
                 path: "avidity"
             }
         }
@@ -17,7 +17,7 @@ Package {
             caps: [.Scheduler]
             source: .Git {
                 url: "https://github.com/phren0logy/blood-affinity.git"
-                rev: "26dbdc8f27ff3b71eb29d48ace51ee8af556d473"
+                rev: "eb68aedd0719deb66dc5a587aebcfaad64fbb4cc"
                 path: "affinity"
             }
         }
