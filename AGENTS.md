@@ -34,6 +34,20 @@ the release's complete `share/skill` as `.agents/skills/blood/` with the
 upstream license. Extend the generated AGENTS.md with the local skill link
 and these conventions.
 
+## README tour
+
+At significant feature milestones and before release, compare the
+[intro video](README.md) with the shipped workflow. Update it when a key
+capability deserves showing or the story could mislead a newcomer. Skip
+rendering when the current tour still fits.
+
+Keep one short story in Bloodshot. Verify the invented example against
+Avidity and keep editable sources private. Check that the silent WebP is
+legible, the reduced-motion PNG and alt text describe the result accurately,
+and the MP4 plays with original sound. Commit and push refreshed media
+promptly, compare GitHub downloads with the local files byte for byte,
+and share links to both the README and the MP4.
+
 ## Weftbook boundary
 
 Apply the [local Weftbook guidance](docs/weftbook.md) on every change and
