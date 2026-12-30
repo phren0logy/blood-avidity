@@ -1023,6 +1023,28 @@ This example establishes reachability of two full windows. It gives no
 global maximum or inference time. Fibril owns the 180-second deadline and
 [lexical recovery checks](https://github.com/phren0logy/blood-fibril/blob/5c053419cd6e93a71fdad2cdf71d96d251e7d262/CLAIMS.md#held-arrows-and-optional-worker-on-67946b2-plus-this-change).
 
+### A deciding word beyond the token limit · observed
+
+An invented request fit in 1846 bytes and still lost its deciding word
+during tokenization. For `#home move 1`, use one tagged note containing
+`move`, a blank line, then `move ` followed by 455 copies of U+1D160 and
+` 1`. Affinity checked the pinned 7bba8e7 tokenizer with and without that
+suffix. Both second passages were truncated to identical IDs and retained
+positions. Removing the suffix from the source changes the lexical winner
+to p1 because both passages then match only `move`.
+
+A disposable Blood 0.0.26 MemFs client exercised
+[Fibril f020598](https://github.com/phren0logy/blood-fibril/blob/f0205984441f67f8c167346049e5271f877bd91a/fibril/semantic.blood)
+with Avidity 54189915. For the full note, each of `p1 4\n`, `p2 5\n` and
+the empty reply produced `InvalidReply` and left neither preview available.
+Explicit word search recovered p2 at [6..1833) with two matches before p1
+at [0..4) with one. The first preview included the final digit and the
+note stayed byte-identical. This exercises incomplete replies at the
+[caller boundary](https://github.com/phren0logy/blood-fibril/blob/f0205984441f67f8c167346049e5271f877bd91a/fibril/browse_tests.blood#L159).
+It does not measure inference or process exit handling. The
+[worker](https://github.com/phren0logy/blood-fibril/blob/f0205984441f67f8c167346049e5271f877bd91a/lab/worker/main.blood#L79-L88)
+checks truncation before emitting scores. Avidity scores the supplied rows.
+
 ### Four-thread upgrade comparison · observed
 
 The Fibril 2329cc9 caller trial used Affinity acf8e09 and Avidity 425325b
