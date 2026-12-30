@@ -4,6 +4,13 @@ Avidity puts passages of text in order of how well they match a question.
 Give each passage a unique identifier (ID) for this search. Avidity returns
 the matching IDs and their scores, best first.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/avidity.png">
+  <img src="docs/media/avidity.webp" width="960" alt="For “Where are my keys?” the blue bowl note (p2) matches three words, “Keys cut here” (p1) matches one, and the train note (p3) drops out with no matches.">
+</picture>
+
+[Watch with sound (MP4, 16.5 seconds, 1.6 MB)](docs/media/avidity.mp4?raw=true)
+
 It is an experimental library for programmers using
 [Blood](https://github.com/anomalyco/blood), an early-stage programming
 language. Your program finds the passages and decides who may see them.
