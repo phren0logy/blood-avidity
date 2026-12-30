@@ -39,6 +39,26 @@ Removing the serial comparison in a disposable copy of
 failed the pending-job assertion. This checks one sequence of picker
 actions with simulated completions. It does not test worker timing.
 
+### A tag file and two tied excerpts · observed
+
+Importing a name or alias should neither assign a note nor grant access.
+A disposable native Blood 0.0.26 check used the
+[Fibril d06b58d picker](https://github.com/phren0logy/blood-fibril/blob/d06b58d4366ccef481a6857e33f03062fdd824ec/picker/carry_tests.blood)
+with Avidity 54189915 and two MemFs catalogues. The receiver's `#home keys`
+search tied the house and bike notes from the tour, one passage per file.
+The sender carried `bike` with alias `cycle`. Review left the receiver's
+catalogue unchanged. Acceptance closed its notes. A second browser rejected
+a simulated reply to the earlier search with `Changed` and no preview.
+
+After reopening both files, the home tie remained and neither imported
+name found a passage. Assigning `cycle` to the bike note locally let
+`#bike keys` and `#cycle keys` open only `b.md [0..27)`. With only the
+house note open, both searches showed the tagged item's metadata but
+no passage or preview. The next local item was still number 2. Both notes
+and the tag file stayed byte-identical. This exercised picker actions and
+[reply validation](https://github.com/phren0logy/blood-fibril/blob/d06b58d4366ccef481a6857e33f03062fdd824ec/fibril/semantic.blood#L39-L45)
+on invented data without a model or network transfer.
+
 ## Signed scoring · observed
 
 Assume the producer identifies the encoder pair truthfully. For compatible
