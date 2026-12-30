@@ -1,5 +1,21 @@
 # Avidity evidence
 
+## Distinct passages with identical embeddings · observed
+
+The [native interop regression](lab/interop/joint/axes_tests.blood)
+constructs separate unit matrices for `p10` and `p2`. Both cover the
+two query axes and score 2. Passage `a` covers only the first and scores
+1. Across all six input orders and limits 1–3, the result was the
+requested prefix of `p10, p2, a`. Removing `p10` before each retry gave
+the corresponding prefix of `p2, a`. Equal vectors never merged the IDs.
+
+Blood 0.0.27 `b574eb11` passed all 36 calls with the locked Avidity
+92f407c and Affinity eb68aed and again with 4aa2473 and 8d5f394 in a
+disposable workspace. The imported library sources were identical, so
+the pins stayed unchanged. A control expecting the removed winner
+compiled and failed on `p2` versus `p10`. The rows are synthetic.
+The caller supplies the reduced set. No model or access policy is tested.
+
 ## Blood 0.0.27 behavior review
 
 **Observed across projects.** The [lab regression](lab/interop/joint/freeze_tests.blood)

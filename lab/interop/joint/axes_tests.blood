@@ -139,6 +139,40 @@ test "the joint tokenizer composes accents but keeps post-Unicode-9 letters sepa
     }
 }
 
+test "identical embeddings keep distinct passage IDs across cutoffs and removal" {
+    let docs = [
+        avidity.Passage { id: "p10", text: "é" },
+        avidity.Passage { id: "p2", text: "e${std.text.from_scalar(0x301)}" },
+        avidity.Passage { id: "a", text: "x" }
+    ]
+    // Synthetic unit rows. Both spellings cover both query axes, x only the first.
+    let q = input(.Query, [0, 1], [1.0, 0.0, 0.0, 1.0], "axes-v1", 2, "q")?
+    let rows = [
+        input(.Document, [0, 1], [1.0, 0.0, 0.0, 1.0], "axes-v1", 2, "d")?,
+        input(.Document, [0, 1], [1.0, 0.0, 0.0, 1.0], "axes-v1", 2, "d")?,
+        input(.Document, [0], [1.0, 0.0], "axes-v1", 2, "d")?
+    ]
+    let ids = ["p10", "p2", "a"]
+    let scores = [2.0f64, 2.0, 1.0]
+    for order in [[0u64, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+        let full: Vec<avidity.Candidate> = []
+        let remaining: Vec<avidity.Candidate> = []
+        for i in order {
+            full.push(paired(docs[i], rows[i]))
+            if docs[i].id != "p10" { remaining.push(paired(docs[i], rows[i])) }
+        }
+        for limit in 1..=3 {
+            let hits = avidity.rerank(borrowed(q), limit, full)?
+            assert hits.len() == limit
+            for i in 0..limit { assert hits[i].id == ids[i] && hits[i].score == scores[i] }
+            let retry = avidity.rerank(borrowed(q), limit, remaining)?
+            assert retry.len() == if limit == 1 { 1 } else { 2 }
+            assert retry[0].id == "p2" && retry[0].score == 2.0
+            if limit > 1 { assert retry[1].id == "a" && retry[1].score == 1.0 }
+        }
+    }
+}
+
 test "a scoped worker pool keeps all eight negative hits on a lexical miss" {
     let q = input(.Query, [0, 1], [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "axes-v1", 4, "q")?
     let one = input(.Document, [0], [-0.5, 0.5, 0.5, 0.5], "axes-v1", 4, "d")?
