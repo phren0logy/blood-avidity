@@ -96,9 +96,7 @@ pub fn rerank(query: TokenView, limit: u64, candidates: [Candidate]) -> Vec<MaxS
         hits.push(MaxSimHit { id: c.id.to_owned(), score: score_rows(query, c.document) })
     }
     hits.sort_by { a, b =>
-        if a.score > b.score { .Less }
-        else if a.score < b.score { .Greater }
-        else { a.id.cmp(b.id) }
+        match b.score.cmp(a.score) { .Equal => a.id.cmp(b.id), order => order }
     }
     if hits.len() > limit { hits.truncate(limit) }
     move hits

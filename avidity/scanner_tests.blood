@@ -2,7 +2,7 @@ namespace avidity
 
 // Four separators, all UTF-8 widths, and a length-changing fold onto K.
 @derive(Copy)
-priv struct ScannerInputs {}
+priv struct ScannerInputs { base: std.text.Char, accent: std.text.Char, extended_start: bool }
 
 priv fn scan_agrees(text: str) -> bool {
     let lower = fold_terms(text)
@@ -53,11 +53,18 @@ test "scoped paragraphs keep Unicode distinctions and original IDs across CRLF" 
 
 impl verify.Model<str, str> for ScannerInputs {
     fn init(_m: Self, mut out: Vec<str>) { out.push("") }
-    fn actions(_m: Self, text: str, mut out: Vec<str>) {
+    fn actions(m: Self, text: str, mut out: Vec<str>) {
         let count: u64 = 0
         for _ in text.chars() { count += 1 }
-        if count < 4 {
-            for ch in ["K", "K", "é", "猫", "🦆", ",", "\t", "«", "—"] { out.push(ch.clone()) }
+        if count >= 4 { return }
+        // Partition only the first scalar so each proof fits the VM budget.
+        if count > 0 || !m.extended_start {
+            for ch in ["K", "K", "é", "猫", "🦆"] { out.push(ch.clone()) }
+        }
+        if count > 0 || m.extended_start {
+            for ch in [",", "\t", "«", "—"] { out.push(ch.clone()) }
+            out.push(std.text.from_scalar(m.base))
+            out.push(std.text.from_scalar(m.accent))
         }
     }
     fn step(_m: Self, text: str, ch: str) -> Option<str> { .Some("$text$ch") }
@@ -68,12 +75,40 @@ impl verify.Model<str, str> for ScannerInputs {
     }
 }
 
-test "scanner agrees with scalar boundaries through exhaustion" {
-    let proof = verify.spec<ScannerInputs, str, str>(ScannerInputs {}).try_explore(.{})
+priv fn prove_scanner(extended_start: bool, edges: u64) needs { std.r#test.Asserts } {
+    // Include the components independently so the model also tries a leading
+    // mark, repeated marks and a separator between base and mark.
+    let .Some(.Pair(base, accent)) = std.text.decompose(std.text.Char(0xe9)) else { assert false; return }
+    assert base == 0x65 && accent == 0x301
+    let inputs = ScannerInputs { base, accent, extended_start }
+    let proof = verify.spec<ScannerInputs, str, str>(inputs).try_explore(.{})
     proof.verdict.assert_proved()
     assert proof.space.is_exhausted()
-    assert proof.space.states_len() == 7381
-    assert proof.space.generated_edges() == 7380
+    assert proof.space.states_len() == edges + 1
+    assert proof.space.generated_edges() == edges
+}
+
+test "scanner agrees with scalar boundaries through exhaustion" {
+    prove_scanner(false, 7320)
+}
+
+test "scanner agrees after a separator or a component of é" {
+    prove_scanner(true, 8784)
+}
+
+test "decomposed terms and tied IDs retain the supplied bytes" {
+    let split = "e${std.text.from_scalar(0x301)}"
+    let first = passage("é", "CAFÉ")
+    let second = passage(split, "caf$split")
+    let both = [first.clone(), second.clone()]
+    assert lexical("café", 2, both)? == [hit("é", 1)]
+    assert lexical("caf$split", 2, both)? == [hit(split, 1)]
+    let query = "café caf$split"
+    assert lexical(query, 2, both)? == [hit(split, 1), hit("é", 1)]
+    assert (try lexical(query, 1, [second.clone(), second.clone()])) is .Err(.DuplicateId)
+    assert lexical(query, 1, [first])? == [hit("é", 1)]
+    assert lexical(query, 1, both)? == [hit(split, 1)]
+    assert both[1].text == "caf$split" && both[1].id == split
 }
 
 test "typographic separators work on both sides and preserve invisible controls" {

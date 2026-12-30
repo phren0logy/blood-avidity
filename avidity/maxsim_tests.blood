@@ -323,3 +323,27 @@ test "all ordered one and two row axis pairs agree with every ranking prefix" {
         }
     }
 }
+
+test "finite score order keeps zero ties byte-exact after rejected rows" {
+    let zero: f64 = 0.0
+    assert zero.cmp(-0.0) == .Equal
+    let q = axes(.Query, [0], [1.0, 0.0])
+    let up = axes(.Document, [0], [0.0, 1.0])
+    let down = axes(.Document, [0], [-0.0, -1.0])
+    let neg = axes(.Document, [0], [-1.0, 0.0])
+    let pos = axes(.Document, [0], [1.0, 0.0])
+    let split = "e${std.text.from_scalar(0x301)}"
+    let pool = [candidate("a", neg), candidate("é", up), candidate(split, down), candidate("z", pos)]
+    for value in [std.f32.NAN, std.f32.INFINITY, std.f32.NEG_INFINITY] {
+        let bad = axes(.Document, [0], [value, 0.0])
+        assert try { let _ = rerank(q.as_view(), 1, [candidate("z", pos), candidate("bad", bad)])?; false }
+            catch { VectorError.NonFinite => true, _ => ? }
+    }
+    let hits = rerank(q.as_view(), 4, pool)?
+    assert hits.len() == 4
+    assert hits[0].id == "z" && hits[0].score == 1.0
+    assert hits[1].id == split && hits[1].score == 0.0
+    assert hits[2].id == "é" && hits[2].score == 0.0
+    assert hits[3].id == "a" && hits[3].score == -1.0
+    assert rerank(q.as_view(), 2, pool)?[1].id == split
+}

@@ -1,5 +1,47 @@
 # Avidity evidence
 
+## Blood 0.0.27 behavior review
+
+**Bounded conformance proved.** Starting at ed5ba9e, Blood 0.0.27
+`b574eb11` supplies the [scanner model](avidity/scanner_tests.blood)
+with the Unicode 18 decomposition of é. The test checks the two scalars
+against U+0065 and U+0301 independently. The scanner must preserve each
+nonseparator after case folding, advance on UTF-8 boundaries and count
+each distinct word once. The former nine-symbol alphabet plus those two
+components covers 16,105 strings of length zero through four. One VM
+run exceeded its step budget. Partitioning by the first scalar kept all
+inputs. Native and VM exhausted 7,321 and 8,785 states respectively for
+the two partitions, sharing only the empty root, with 7,320 and 8,784
+edges. Treating the acute accent as a separator in a disposable copy
+violated the invariant on the first edge. This does not prove general
+Unicode conformance.
+
+**Observed.** On [Fibril b0711d1](https://github.com/phren0logy/blood-fibril/tree/b0711d18028ffcc47743c676d14ef62c27dd2502)
+with its Avidity 48a96e4 pin, a native picker test opened three invented
+notes. After `# 猫` and CRLF, `cafe` followed by U+0301 occupied bytes
+`[7..13)`. That exact passage tied with the same spelling followed by
+` blue` at `[0..11)`. The composed spelling did not match. Revocation
+cleared the preview, Enter found no passage and direct readback failed.
+Reopening just the composed note returned `[0..5)` for `café`.
+These ranges belong to the caller. Avidity never maps folded offsets
+back onto source bytes.
+
+**Observed.** [MaxSim](avidity/maxsim.blood) compares validated finite
+scores using descending `f64.cmp`. Equal scores use the original ID
+bytes. [Native controls](avidity/maxsim_tests.blood) check signed zero,
+negative scores, a gap smaller than F32 precision, rejection of NaN
+and both infinities beyond the cutoff, and recovery on valid input.
+
+The [release notes](https://github.com/anomalyco/blood/releases/tag/v0.0.27)
+and migration sheet also cover paths outside these workspaces. The
+workflow uses process byte streams, not terminal key events. Neither
+workspace ships a network or MCP endpoint, database, YAML reader,
+telemetry exporter, Wasm host or hot-reload plugin. Affinity 26dbdc8
+uses regex categories for letters, marks and numbers, with no script
+property, and retains its own Unicode 9 normalization. The scanner
+explores a finite graph. It consumes no trial witness or campaign seed.
+The separate generated lexical test passed with VM seed 27.
+
 ## Blood 0.0.27 · observed
 
 On Linux, Blood 0.0.27 `b574eb11` verified Avidity 48a96e4 with the
@@ -1744,7 +1786,7 @@ The [lab term counter](lab/policies/comparison_tests.blood) shares the
 production fold. All seven festival reports remained byte-identical.
 
 **Bounded conformance proved.** The [scanner model](avidity/scanner_tests.blood)
-now uses K and K in place of A, with the other seven symbols unchanged.
+at that revision used K and K in place of A, with the other seven symbols unchanged.
 A literal replacement oracle checks the folded string before comparing
 words and offsets through exhaustion. Native and VM runs exhausted 7,381
 states and 7,380 edges over strings up to four scalars. Bypassing non-ASCII

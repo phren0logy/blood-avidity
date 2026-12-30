@@ -146,7 +146,9 @@ finds `CAFÉ`. Accents still matter. Plain `cafe` misses both, and an
 `e` followed by a separate accent still differs from `é`.
 Each distinct word of the question counts once, however
 often it appears. Passages with no matching word are left out. Equal scores are
-ordered by ID, comparing bytes. The limit applies last.
+ordered by ID, comparing bytes. The limit applies last. Keep the original
+passage and its byte range for display. Case folding can change the length
+of a word, and two IDs that look alike can have different bytes.
 
 ## Handle a miss or refusal
 
