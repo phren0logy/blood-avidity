@@ -1,5 +1,37 @@
 # Avidity evidence
 
+## Compiler selection during replay · observed
+
+With host default 0.0.28 (`de7e0ab5`) and workspace 0.0.27 (`b574eb11`),
+two failures were possible at `f7df218`. Under `blood run`, the inherited
+launcher marker made the child ignore the workspace pin and reject the
+lock. A standalone build passed all seven report comparisons even though
+the temporary package silently used 0.0.28.
+
+The [workflow](workflow/main.blood) now lets each child resolve its own
+working directory. It selects the workspace release in the disposable
+package and compares the two `blood --version --json` outputs before
+testing that package. Both launch methods ran 56 workspace and 43 replay
+tests on 0.0.27 and reproduced all seven reports in an export excluding
+the sealed repair fixture. Omitting the temporary pin in a disposable
+copy made verification exit 1 after the workspace tests and before the
+replay tests. The host default and both project pins stayed unchanged.
+
+## Tied sources after cancellation · observed
+
+A disposable Blood 0.0.27 MemFs test used
+[Fibril 9361523](https://github.com/phren0logy/blood-fibril/tree/9361523c1918691787e7e13082f8578b55659aa2)
+with Avidity `92f407c`. Two tagged notes had the same heading and text
+but different line endings. Selecting the second tied row opened
+`b.md [5..16)`. The worker request excluded a third, untagged copy.
+
+A late completion from a cancelled request left the next request running.
+After a tag change, the picker refused the stale selection. Reopening
+only `b.md` put it first with the same byte range. A late completion left
+its preview intact. Revocation then cleared the preview, blocked readback
+and left the file unchanged. The test injected completions into the picker
+and did not exercise live process termination or the desktop.
+
 ## Tied excerpts after model refusal · observed
 
 On Blood 0.0.27, two disposable native tests used

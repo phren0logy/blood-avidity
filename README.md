@@ -65,8 +65,9 @@ instance, that `sink` finds “Sink!” and misses “sinking”.
 ## Verification
 
 To check the two workspace packages, run the [workflow](workflow/main.blood).
-Build and launch it separately so child commands resolve the workspace pin
-even when the host default differs.
+Run `blood run workflow.main -- verify` or build and launch it separately
+as shown below. The workflow prints both compiler identities and stops
+before the replay tests if the temporary package uses a different compiler.
 
 ```sh
 mkdir -p .blood &&

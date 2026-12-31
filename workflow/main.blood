@@ -9,7 +9,8 @@ priv fn command(cwd: str, move args: Vec<str>) -> std.sys.Command needs { std.sy
     let env: Vec<str> = ["BLOOD_NO_VERDICT_CACHE=1"]
     for entry in std.sys.Env.vars_bytes() {
         let key = entry.key.to_str() ?? { continue }
-        if key == "BLOOD_NO_VERDICT_CACHE" { continue }
+        // A new launcher must resolve the pin in its own working directory.
+        if key == "BLOOD_TOOLCHAIN_ACTIVE" || key == "BLOOD_NO_VERDICT_CACHE" { continue }
         if key == "BLOOD_DB" && !cwd.is_empty() { continue }
         let value = entry.value.to_str() ?? { continue }
         env.push("$key=$value")
@@ -17,6 +18,12 @@ priv fn command(cwd: str, move args: Vec<str>) -> std.sys.Command needs { std.sy
     if !cwd.is_empty() { env.push("BLOOD_DB=$cwd/../store") }
     cmd.env = .Some(move env)
     move cmd
+}
+
+priv fn compiler(cwd: str) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = command(cwd, ["--version", "--json"])
+    cmd.stdout = .Capture
+    std.sys.Process.run(cmd)?.stdout
 }
 
 priv fn checks(cwd: str) needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
@@ -27,12 +34,23 @@ priv fn checks(cwd: str) needs { std.sys.Process, std.sys.Env, std.sys.Stdio } f
 }
 
 // Only the published festival fixtures and policy experiments belong here.
-priv fn replay() -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
-    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+priv fn replay(root: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, std.json.Bad } {
     let temp = std.r#test.TempDir.with_prefix("avidity")?
     defer std.r#test.TempDir.close_quiet(move temp)
     let dir = "${temp.path()}/replay"
     let _ = std.sys.Process.run(command("", ["new", dir.clone(), "--name", "avidity"]))?
+    // The generated package lives outside the workspace and inherits no pin.
+    let version = std.json.Cursor.new(std.bytes.of_str(root)).field("version")?.as_str()?
+    let pin = command(dir, ["toolchain", "use", version])
+    pin.stdout = .Capture
+    let _ = std.sys.Process.run(pin)?
+    let actual = compiler(dir)?
+    std.sys.Stdio.eprintln("Replay compiler: ${actual.trim()}")
+    if actual != root {
+        std.sys.Stdio.eprintln("Replay compiler differs from the workspace compiler")
+        return false
+    }
     std.sys.Fs.write("$dir/main.blood", std.sys.Fs.read("avidity/lib.blood")?)?
     for name in ["garden", "ferry", "museum", "recall", "reserve", "lexical", "expansion"] {
         std.sys.Fs.write("$dir/${name}_fixture.blood", std.sys.Fs.read("avidity/${name}_tests.blood")?)?
@@ -59,17 +77,19 @@ priv fn replay() -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.s
 }
 
 pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs }
-    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, std.json.Bad } {
     let args = std.os.args()
     if args != ["verify"] {
-        std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify")
+        std.sys.Stdio.eprintln("Usage: blood run workflow.main -- verify")
         return 2
     }
+    let root = compiler("")?
+    std.sys.Stdio.eprintln("Workspace compiler: ${root.trim()}")
     checks("")?
     let path = "lab/interop/nfc-readback.txt"
     if !matches_readback(std.sys.Fs.read_text(path)?) {
         std.sys.Stdio.eprintln("worker recording differs from expected exchange in $path")
         return 1
     }
-    if replay()? { 0 } else { 1 }
+    if replay(root)? { 0 } else { 1 }
 }
