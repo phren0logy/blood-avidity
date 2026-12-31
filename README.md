@@ -1,8 +1,8 @@
 # Avidity
 
-Avidity ranks passages by how many different search words they contain.
-Search for `keys` and the house and bike notes tie. Search for `bike keys`
-and the bike note moves to the top. It matches both words.
+**Avidity** ranks passages by counting how many distinct search words
+each one contains. Search for `keys` and two notes tie. Add `bike` and
+the note about bike keys moves ahead of the note about house keys.
 
 Your app chooses the passages the reader may see and gives each one a
 unique ID for this search. Avidity returns matching IDs and scores,
@@ -10,10 +10,13 @@ best first. Your app uses the IDs to show the original passages.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/avidity.png">
-  <img src="docs/media/avidity.gif" width="960" alt="Both notes match “keys”. Adding “bike” moves the bike note above the house note with two matching words instead of one.">
+  <img src="docs/media/avidity.gif" width="960" alt="Both notes match “keys”. For “bike keys”, the bike note ranks first with two matching words. The house note matches one.">
 </picture>
 
-[Open the GIF (15 seconds)](docs/media/avidity.gif?raw=true)
+[Open the 15-second GIF](docs/media/avidity.gif?raw=true)
+· [Still image](docs/media/avidity.png)
+· [Silent MP4](docs/media/avidity.mp4?raw=true)
+· [Animated WebP](docs/media/avidity.webp?raw=true)
 
 [Run the example](#try-lexical-search) to see both scores and how Avidity
 breaks a tie using the IDs.
