@@ -49,7 +49,7 @@ the [word search tests](avidity/lexical_tests.blood).
 ```sh
 git clone https://github.com/phren0logy/blood-avidity.git &&
 cd blood-avidity &&
-blood toolchain install 0.0.27 &&
+blood toolchain install 0.0.29 &&
 blood --version &&
 blood pkg fetch &&
 git diff --exit-code HEAD -- package.lock &&
