@@ -1,21 +1,44 @@
-# Avidity shutdown handoff
+# Avidity handoff
 
-Work stopped at published main `097ae37c7702836772c39ed7bd216b42b67fb956`.
-The checkout was clean before this handoff. No implementation work or
-delegate jobs were pending. The last linked checks showed completed
-Avidity delegates on Mac and Strix. No linked push is needed.
+The verified baseline is `62689e7`. The [workflow](README.md#verification)
+now checks that the disposable replay uses the same compiler as the
+workspace. Both launch methods passed on Blood 0.0.27 (`b574eb11`).
+Removing the disposable pin in a test copy selected 0.0.28 and stopped
+verification before the replay tests.
 
-## Verified state
+## Selection and cancellation
 
-Blood 0.0.27 (#b574eb11) passed 99 workflow tests and seven festival
-report comparisons. Frozen locks, lint and Bandage were clean. The last
-interop run at 3de9207 passed 30 tests. The next commit added evidence
-only. See [CLAIMS.md](CLAIMS.md) for tested revisions and limits.
+The [latest picker check](CLAIMS.md#tied-sources-after-cancellation--observed)
+used Fibril `9361523` with Avidity `92f407c`. Both ranking source files
+are identical at `62689e7`. Two tagged notes tied on identical text after
+LF and CRLF headings. Selecting the second opened `b.md [5..16)`.
+The untagged copy stayed out of the request. A tag change invalidated the
+selection. Reopening only `b.md` made it first with the same byte range.
 
-The last two disposable native checks used Fibril c086200 with Avidity
-92f407c. Explicit word retry preserved all nine tied rows and the original
-CRLF passage after model refusal. Revocation blocked readback. The CLI
-kept the combining accent with its letter at the display cutoff.
+The MemFs test injected late completions after cancellation. They left
+the replacement request and the reopened preview intact. Revocation
+blocked readback. Live process termination and desktop interaction
+remain outside this test.
+
+Fibril resolves [word hits](https://github.com/phren0logy/blood-fibril/blob/9361523c1918691787e7e13082f8578b55659aa2/fibril/search.blood#L120-L143)
+and [model hits](https://github.com/phren0logy/blood-fibril/blob/9361523c1918691787e7e13082f8578b55659aa2/fibril/rerank.blood#L43-L60)
+by request-local ID. It keeps the source range and rechecks access before
+preview. Scanner offsets address temporary text. Matrix indices address
+vectors. Neither those indices nor Affinity token positions supply source
+byte offsets.
+
+## Verification and limits
+
+The export excluding the sealed repair fixture passed 56 workspace tests,
+43 replay tests, lint and seven festival report comparisons. The separate
+interop suite previously passed 30 tests.
+
+Oath 0.7.5 matches Blood 0.0.27 and BIR 33, but the compiler hashes differ.
+The [matrix certificate](CLAIMS.md#matrix-index-arithmetic) replayed at
+`fb223fe` under explicit bounds. Only `unicode_separator` passed local
+safety verification. Ten [source checks](CLAIMS.md#blood-oath) remain
+inconclusive, including scanner slices and matrix reads. Keep runtime
+validation. Clang 23.1.5 also warns about higher optimization levels.
 
 ## Restart
 
@@ -29,9 +52,5 @@ kept the combining accent with its letter at the display cutoff.
 4. Keep private artifacts local. Do not repeat completed evaluations,
    access sealed material or run inference without separate authorization.
 
-At restart, Oath 0.7.5 matched Blood 0.0.27 and BIR 33. The
-[matrix certificate](CLAIMS.md#matrix-index-arithmetic) replayed at
-`fb223fe`. Compiler identities differ and ten [local safety checks](CLAIMS.md#blood-oath)
-remain inconclusive. Keep runtime validation and the Clang 23.1.5
-optimization warning in view. No live session,
-machine shutdown or model operation is needed to resume verification.
+Use a tracked export excluding `avidity/repair_reserve_tests.blood` for
+these checks. No live session or model operation is needed.
