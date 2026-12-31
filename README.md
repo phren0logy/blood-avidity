@@ -1,8 +1,8 @@
 # Avidity
 
-Avidity ranks passages by how well they match a search. For example,
-“House keys by the door” and “Bike keys in the blue bowl” each score
-one point for `keys`. Avidity breaks the tie by putting the lower ID first.
+Avidity ranks passages by how many different search words they contain.
+Search for `keys` and the house and bike notes tie. Search for `bike keys`
+and the bike note moves to the top. It matches both words.
 
 Your app chooses the passages the reader may see and gives each one a
 unique ID for this search. Avidity returns matching IDs and scores,
@@ -10,17 +10,13 @@ best first. Your app uses the IDs to show the original passages.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/avidity.png">
-  <img src="docs/media/avidity.gif" width="896" alt="Two notes tie for “keys”. After you tag the bike note in Fibril, “#cycle keys” finds just “Bike keys in the blue bowl.”">
+  <img src="docs/media/avidity.gif" width="960" alt="Both notes match “keys”. Adding “bike” moves the bike note above the house note with two matching words instead of one.">
 </picture>
 
-[Open the GIF (20 seconds)](docs/media/avidity.gif?raw=true)
+[Open the GIF (15 seconds)](docs/media/avidity.gif?raw=true)
 
-In [Fibril](https://github.com/phren0logy/blood-fibril), importing the
-`bike` tag and its alias `cycle` leaves both notes untagged. A search for
-`#cycle keys` finds nothing. Tag the bike note and repeat the search.
-Fibril now sends only that passage to Avidity. It still scores one point
-for `keys`. See the
-[picker checks](CLAIMS.md#a-tag-file-and-two-tied-excerpts--observed).
+[Run the example](#try-lexical-search) to see both scores and how Avidity
+breaks a tie using the IDs.
 
 Avidity is an experimental library for programmers using
 [Blood](https://github.com/anomalyco/blood), an early-stage programming
