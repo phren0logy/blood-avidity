@@ -20,11 +20,11 @@ For this workspace read [the project guidance](.agents/skills/avidity-blood/SKIL
 
 This is a Blood workspace (`workspace.blood` lists member packages).
 Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.
-Run `blood check` and `blood test` after edits (both auto-sync disk).
+Run `blood check` and `blood test` after implementation edits (both auto-sync disk).
 
 ## Avidity workflow
 
-For every change, including delegated work, establish behavior first with
+For every implementation change, including delegated work, establish behavior first with
 real callers, failure cases and integration checks. Then simplify using the
 current Blood guidance, existing types, packages and ownership boundaries.
 Reverify behavior before optimizing. Compare speed and resource use on
@@ -37,7 +37,7 @@ expected results. Start fresh after model changes. Avoid migrations and
 compatibility shims.
 
 Run [the pinned verification workflow](README.md#verification) at the workspace root before
-finishing. It checks both packages, runs uncached tests and lints the code.
+finishing implementation work. It checks both packages, runs uncached tests and lints the code.
 It checks the worker recording and compares seven festival reports in a
 disposable package. Avidity ships a library. Add build steps for any future binaries.
 
@@ -175,3 +175,12 @@ obsolete APIs, adapters and redundant conversions in the same change.
 Retain independent checks on untrusted inputs. Verify across repositories
 and report the tested revisions. Apply these rules to delegated work,
 including Blood-only helpers and one-off checks.
+
+## Documentation and skills
+
+For ordinary prose and skill instructions alone, skip implementation
+checks, clean builds and test suites. Review changed commands, paths and
+claims against their sources. Keep documentation-specific checks.
+Treat executable examples, generated inputs, dependencies and changes
+to how checks run according to the behavior they affect. For mixed edits,
+apply the implementation rules to the affected code.
