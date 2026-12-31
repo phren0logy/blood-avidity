@@ -129,7 +129,7 @@ source, skill files and applicable dependency locks.
 - Use Blood Oath for supported pure contracts. Compare `blood --version`,
   `blood-oath --version`, compiler identities and the verifier's BIR version.
   Record mismatches as proof gaps. Keep the pinned compiler even
-  when Oath lags. See [current proof gaps](CLAIMS.md#blood-oath-074)
+  when Oath lags. See [current proof gaps](CLAIMS.md#blood-oath)
   and [matrix proof replay](CLAIMS.md#matrix-index-arithmetic).
   Treat `UNKNOWN` as an open obligation and retain runtime checks.
   Replay certificates against the same source. Include a failing negative

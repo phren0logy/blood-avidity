@@ -29,7 +29,9 @@ kept the combining accent with its letter at the display cutoff.
 4. Keep private artifacts local. Do not repeat completed evaluations,
    access sealed material or run inference without separate authorization.
 
-Open limitations include Oath 0.7.4 using BIR 32 while Blood uses 33,
-and the Clang 23.1.5 optimization warning. Recheck tool compatibility
-before claiming proof or optimized build results. No live session,
+At restart, Oath 0.7.5 matched Blood 0.0.27 and BIR 33. The
+[matrix certificate](CLAIMS.md#matrix-index-arithmetic) replayed at
+`fb223fe`. Compiler identities differ and ten [local safety checks](CLAIMS.md#blood-oath)
+remain inconclusive. Keep runtime validation and the Clang 23.1.5
+optimization warning in view. No live session,
 machine shutdown or model operation is needed to resume verification.

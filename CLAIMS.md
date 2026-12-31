@@ -278,32 +278,49 @@ scored −0.5. Changing the space failed even with equal revisions.
 
 Open gaps include model parity, real workload costs,
 arbitrary-input proofs and longer generated campaigns.
-No state machine is introduced. See the [Blood Oath check](#blood-oath-074).
+No state machine is introduced. See the [Blood Oath check](#blood-oath).
 
-### Blood Oath 0.7.4
+### Blood Oath
 
-**Inconclusive.** At Avidity `a9da622` on beefmarchy, Codex checked the
-actual library with Blood Oath 0.7.4 (embedded Blood 0.0.26, image
-`ab760444`, BIR 32). That workflow used Blood 0.0.26 `9278c48e`.
-Blood 0.0.27 `b574eb11` uses BIR 33. Oath 0.7.4 still embeds the
-earlier compiler, so the earlier proof results do not certify this build.
-The verifier is a separate development tool. Consumers need only Blood.
+**Observed at Avidity `fb223fe` on beefmarchy.** Oath 0.7.5 embeds Blood
+0.0.27 (revision `635fdfc3`, image `9c5f3ea9`). It now matches the workspace
+release, BIR 33 and store vintage `b6a0044a`. Oath 0.7.4 used BIR 32.
+Compiler identities still differ (embedded `0e231bc4`, installed `b574eb11`).
+These checks cannot certify the installed compiler's output.
 
+Use the 0.7.5 executable for every command below, including matrix replay.
+On beefmarchy the default `blood-oath` still selected 0.7.4, so the checks
+used the separate 0.7.5 installation by absolute path.
 From the repository root, run each check separately. The verification
 copy omitted `avidity/repair_reserve_tests.blood` and kept the library
 sources byte-identical.
 
 ```sh
-blood-oath --version
+blood --version --json
+blood-oath --version --json
+blood-oath prove avidity unicode_separator --safety
 blood-oath prove avidity next_word --safety
+blood-oath prove avidity fold_terms --safety
+blood-oath prove avidity index_query --safety
+blood-oath prove avidity accept_id --safety
 blood-oath prove avidity lexical --safety
+blood-oath prove avidity validate --safety
+blood-oath prove avidity validate_document --safety
+blood-oath prove avidity maxsim --safety
 blood-oath prove avidity score_rows --safety
 blood-oath prove avidity rerank --safety
 ```
 
-All four reported `UNKNOWN` (exit 2). Inspect the verdict and open
-operations because invocation errors can also exit 2. The
-[scanner](avidity/lib.blood) needs UTF-8 boundaries at both slices.
+**Proved for local safety only.** Two checks of `unicode_separator`
+returned identical `PROVED` reports (87 nodes, no axioms). This guard-free
+predicate has no unchecked operations. Its separator choices still need
+behavioral tests. Oath 0.7.5 rejects `--out` with read-only `--safety`,
+so repeating this check does not constitute certificate replay.
+
+**Inconclusive.** All ten other functions reported `UNKNOWN` (exit 2).
+The [scanner](avidity/lib.blood) leaves four checks open, including
+the byte read, decoded-length addition and both UTF-8 slices.
+`fold_terms` leaves the byte read and decoded-length addition open.
 The [scorer](avidity/maxsim.blood) needs the validated matrix dimensions
 to justify both indexed reads. Container operations and calls remain
 open in the public entry points. Local safety checks alone cannot
@@ -1702,7 +1719,7 @@ fit u64 and that the index is strictly below the length. It also checks
 the one-element counterexample to allowing column equal to width.
 Applying this to the document requires matching query and document widths.
 
-On beefmarchy, Codex used Blood Oath 0.7.4 to certify and replay 107
+At Avidity `fb223fe` on beefmarchy, Blood Oath 0.7.5 certified and replayed 107
 declarations including imports, 76 theorems and zero axioms. Copy the
 release's `math` directory into an empty disposable directory, place
 `lab/stride.proof` beside `product.proof` in that copy and run from the
@@ -1721,9 +1738,8 @@ against that file rejected the changed statements. Both exited 1.
 
 **Source link remains open.** This is a mathematical proof. Oath has
 not established that the compiled loops and validation enforce its
-premises. Its local safety check proved the scanner's byte read in
-bounds but left both UTF-8 slices open. The embedded compiler image
-differs from the installed Blood compiler.
+premises. Both matrices still have open multiplication, addition and
+index bounds checks in `score_rows`. See [source safety](#blood-oath).
 
 **Tested separately.** Native and VM tests covered all 128 ASCII bytes
 between multibyte words in [lexical search](avidity/lexical_tests.blood)
@@ -1809,7 +1825,7 @@ decomposed text and a punctuation-only query.
 
 **Open.** The alphabet and length are finite. Blood Oath 0.7.4 (BIR 32)
 still reports `UNKNOWN` for both slices in that revision. It proved the byte read alone.
-The [compiler identity caveat](#blood-oath-074) still applies.
+See the [current source checks](#blood-oath) for the revised scanner.
 
 ## Typographic word boundaries
 
