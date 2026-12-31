@@ -1,5 +1,11 @@
-At task start and after a handoff, run `blood --version` in the target
-workspace. Read the matching release's `share/skill/SKILL.md` first.
+At task start, after handoff and when switching workspaces, run
+`blood --version` in the target workspace. The local `workspace.blood`
+pin is authoritative. Stop on a mismatch. Never override the compiler
+or change the host default. On a trusted POSIX checkout, if the pinned
+release is missing, run `blood toolchain install 0.0.27` or use
+`BLOOD_TOOLCHAIN_AUTO=1 blood --version` once before offline checks.
+Confirm the version again without overrides.
+Read the matching release’s `share/skill/SKILL.md` first.
 For managed installs use `~/.blood/toolchains/v<version>/share/skill/`.
 For standalone installs use the release directory. Check the skill's
 `.version` before relying on it, including under `~/.blood/default`.
@@ -30,19 +36,17 @@ network, application state and grants. Use invented passages and independent
 expected results. Start fresh after model changes. Avoid migrations and
 compatibility shims.
 
-Run `blood run workflow.main -- verify` at the workspace root before
+Run [the pinned verification workflow](README.md#verification) at the workspace root before
 finishing. It checks both packages, runs uncached tests and lints the code.
 It checks the worker recording and compares seven festival reports in a
 disposable package. Avidity ships a library. Add build steps for any future binaries.
 
-The upgrade coordinator checks the [official releases](https://github.com/anomalyco/blood/releases)
-including prereleases and runs `blood update --check`. The updater can lag
-prereleases. As coordinator, install the newest published release as the default
-and confirm `blood --version` in both workspaces. Avoid branch snapshots,
-compiler pins and invocation overrides. Document any exceptional hold with
-its reason and removal condition. Keep dependency locks and proof evidence.
-
-Start projects with `blood new`. Remove generated compiler pins. Keep the local guide focused on ranking and verification.
+Change pins only for an explicitly requested upgrade. One coordinator
+reviews `blood guide upgrading`, installs the selected release without
+changing the default, updates workspace pins and reviews lock changes.
+Reload the matching skill and rerun verification in each workspace.
+Keep proof evidence and record incompatible Oath checks as gaps.
+Keep the root and `lab/interop` pins aligned.
 
 ## README tour
 
@@ -84,7 +88,7 @@ source, skill files and applicable dependency locks.
 - Load the matching release skill before planning, reviewing or editing.
   Check `blood guide std`,
   `blood guide packages`, `blood guide style` and `blood guide testing` first.
-  Follow `blood guide upgrading` except for compiler pinning.
+  Use `blood guide upgrading` for explicit upgrades only.
 - Use idiomatic Blood for implementation, dependencies, fixtures, generators,
   tests, process drills and automation. Only a compelling cryptography or
   security need can justify an exception. Before introducing one, document
@@ -124,7 +128,7 @@ source, skill files and applicable dependency locks.
   cutoffs and sampled runs open as proof gaps.
 - Use Blood Oath for supported pure contracts. Compare `blood --version`,
   `blood-oath --version`, compiler identities and the verifier's BIR version.
-  Record mismatches as proof gaps. Keep the current default compiler even
+  Record mismatches as proof gaps. Keep the pinned compiler even
   when Oath lags. See [current proof gaps](CLAIMS.md#blood-oath-074)
   and [matrix proof replay](CLAIMS.md#matrix-index-arithmetic).
   Treat `UNKNOWN` as an open obligation and retain runtime checks.

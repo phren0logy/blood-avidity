@@ -111,7 +111,7 @@ vectorization at higher optimization levels. This checks integration
 only. No inference or sealed grading was run.
 
 Initial checkpoint d8de9ee over `562e875a15eba959f5fae6f300272cd4c16263fa`, Blood
-0.0.26 (#9278c48e, store #33f2e756). Run `blood run workflow.main -- verify`.
+0.0.26 (#9278c48e, store #33f2e756). Run [the pinned verification workflow](README.md#verification).
 Observed 18 uncached tests passed, check passed and zero lint findings.
 
 ## Lexical retrieval · observed

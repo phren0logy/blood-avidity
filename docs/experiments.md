@@ -12,8 +12,8 @@ Three terms appear throughout.
 - **Affinity** is a separate Blood library that runs the model. Most checks here
   use invented numbers and need no model.
 
-Use a disposable checkout with the newest official Blood release, including
-prereleases, and Clang 16+. Record `blood --version` with the results.
+Use a disposable checkout with the pinned Blood release and Clang 16+.
+Record `blood --version` with the results.
 Historical measurements identify the compiler used for that run. Start with
 [workspace verification](../README.md#quick-start) for local code.
 The [joint lab](../lab/interop/joint/package.blood) checks published Avidity
@@ -200,7 +200,9 @@ recorded digest. The synthetic digest above applies only to synthetic data.
 From the repository root, run the same command as the quick start.
 
 ```sh
-blood run workflow.main -- verify
+mkdir -p .blood &&
+blood build workflow.main -o .blood/verify-pin &&
+.blood/verify-pin verify
 ```
 
 After checking the workspace, the [workflow](../workflow/main.blood)

@@ -21,10 +21,10 @@ kept the combining accent with its letter at the display cutoff.
 
 1. Check `git status -sb`, fetch origin and compare main before editing.
    Read [AGENTS.md](AGENTS.md) and [DESIGN.md](DESIGN.md).
-2. Check official Blood releases and run `blood update --check`. Confirm
-   `blood --version` here and in `lab/interop`. Keep both locks.
+2. Confirm `blood --version` matches each workspace pin here and in
+   `lab/interop`. Read the matching installed skill and keep both locks.
 3. Run `blood pkg fetch --frozen` in each workspace after filling any
-   missing cache from the lock. Run `blood run workflow.main -- verify`
+   missing cache from the lock. Run [the pinned verification workflow](README.md#verification)
    at the root and `blood check && blood test && blood lint` in the lab.
 4. Keep private artifacts local. Do not repeat completed evaluations,
    access sealed material or run inference without separate authorization.

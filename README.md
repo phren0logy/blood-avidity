@@ -36,9 +36,8 @@ language model that you run separately.
 
 To build Avidity or run the example, install Blood and Clang 16 or later.
 Follow Blood's [setup steps](https://github.com/anomalyco/blood#get-started)
-and check `blood --version`. Use the newest
-[official release](https://github.com/anomalyco/blood/releases), including
-prereleases, as your default.
+and use the release pinned in both workspace manifests. On a trusted POSIX
+checkout, install it before offline checks without changing the host default.
 
 To rank your own passages, skip to [Try lexical search](#try-lexical-search).
 You can run that example without cloning this repository.
@@ -52,6 +51,8 @@ the [word search tests](avidity/lexical_tests.blood).
 ```sh
 git clone https://github.com/phren0logy/blood-avidity.git &&
 cd blood-avidity &&
+blood toolchain install 0.0.27 &&
+blood --version &&
 blood pkg fetch &&
 git diff --exit-code HEAD -- package.lock &&
 blood pkg fetch --frozen &&
@@ -61,10 +62,16 @@ blood test avidity/lexical_tests.blood
 The last line should report `passed=19 failed=0`. The examples check, for
 instance, that `sink` finds “Sink!” and misses “sinking”.
 
+## Verification
+
 To check the two workspace packages, run the [workflow](workflow/main.blood).
+Build and launch it separately so child commands resolve the workspace pin
+even when the host default differs.
 
 ```sh
-blood run workflow.main -- verify
+mkdir -p .blood &&
+blood build workflow.main -o .blood/verify-pin &&
+.blood/verify-pin verify
 ```
 
 This tests both packages and looks for style problems. It also checks a

@@ -141,7 +141,7 @@ preserve results, smaller limits give prefixes, unrelated passages never
 appear and every hit belongs to the input. Record the exact bounds. Use
 Blood Oath for supported pure contracts with proof replay and a deliberately
 broken control. Use Coag for longer input campaigns when compatible with the
-current Blood release. Keep minimized regressions runnable with ordinary Blood tests.
+pinned Blood release. Keep minimized regressions runnable with ordinary Blood tests.
 
 ## What the earlier designs teach us
 

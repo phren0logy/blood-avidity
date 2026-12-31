@@ -84,8 +84,8 @@ use the same named refusals across routes. A plain function suffices today.
   or unknown outcomes must also exit nonzero.
 - **Skills.** Use the installed compiler's skill. A project skill must
   link here, state its scope and approval steps, and exercise the actual
-  command or tool. Verify success, refusal and recovery with the newest
-  published Blood release, including prereleases, as the installed default
+  command or tool. Verify success, refusal and recovery with the pinned
+  Blood release and its matching installed skill
   whenever commands change. A skill grants no access.
 - **MCP.** Evaluate and pin the early `mcp` and `mcp.stdio` packages first.
   Enforce user-selected roots on the server. Return relative provenance,
@@ -108,6 +108,6 @@ date, applicable rules and affected Blood tests together. Recheck package
 signatures after compiler upgrades.
 
 Verify the links here from [README](../README.md) and [AGENTS](../AGENTS.md).
-Run `blood run workflow.main -- verify` and, for integration changes, the
+Run [the pinned verification workflow](../README.md#verification) and, for integration changes, the
 [lab checks](experiments.md#optional-affinity-integration). Record remaining
 gaps in [CLAIMS.md](../CLAIMS.md#weftbook-scope-and-replay--observed).
